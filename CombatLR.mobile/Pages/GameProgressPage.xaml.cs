@@ -35,7 +35,7 @@ public partial class GameProgressPage : ContentPage
             $"({_session.StartedAtUtc:HH:mm:ss} UTC)";
 
         MapNameLabel.Text = _selectedPlan.ProjectName ?? "";
-        MapImage.Source = _selectedPlan.MapBitmapPath;
+        MapImage.Source = ImageSource.FromStream(() => _selectedPlan.OpenMapBitmapStream());
 
         MapContainer.SizeChanged += MapContainer_SizeChanged;
 
