@@ -1,3 +1,4 @@
+#if ANDROID
 using Android.Content;
 using Android.Database;
 using Android.Provider;
@@ -205,3 +206,5 @@ public sealed record SafDocument(
     string Name,
     Android.Net.Uri Uri,
     bool IsDirectory);
+
+#endif
