@@ -334,6 +334,27 @@ public sealed class SelectedGamePlanService
         };
     }
 
+    public async Task ReloadGamePlanAsync()
+    {
+        if (!IsSelected || ProjectDirectory is null)
+            throw new InvalidOperationException("Select a game plan before reloading.");
+
+#if ANDROID
+        if (_gamePlanUri is not null)
+        {
+            await using var input = _saf.OpenRead(_gamePlanUri);
+            GamePlan = await _planService.LoadAsync(input);
+            GamePlan.ProjectName = ProjectName ?? string.Empty;
+            SelectionChanged?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+#endif
+        GamePlan = await _planService.LoadAsync(
+            Path.Combine(ProjectDirectory, "gameplan.json"));
+        GamePlan.ProjectName = ProjectName ?? string.Empty;
+        SelectionChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     public async Task SaveGamePlanAsync()
     {
         if (!IsSelected || GamePlan is null || ProjectDirectory is null)
