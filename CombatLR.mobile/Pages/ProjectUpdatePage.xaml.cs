@@ -225,9 +225,7 @@ public partial class ProjectUpdatePage : ContentPage
             $"Version: {_selectedGamePlan.GamePlan.Version}";
         FolderLabel.Text = _selectedGamePlan.ProjectDirectory;
 
-        if (!ValidateProjectFolder(
-                _selectedGamePlan.ProjectDirectory,
-                out string error))
+        if (!ValidateSelectedProjectFiles(out string error))
         {
             FolderLabel.Text =
                 $"{_selectedGamePlan.ProjectDirectory}\n{error}";
@@ -241,28 +239,33 @@ public partial class ProjectUpdatePage : ContentPage
             _devices.Any(row => row.IsSelected && row.Device.IsOnline);
     }
 
-    private static bool ValidateProjectFolder(
-        string folder,
-        out string error)
+    private bool ValidateSelectedProjectFiles(out string error)
     {
-        string[] requiredFiles =
+        string[] requiredFiles = { "map.bmp", "map.json", "gameplan.json" };
+        var missing = new List<string>();
+
+        foreach (var file in requiredFiles)
         {
-            "map.bmp",
-            "map.json",
-            "gameplan.json"
-        };
+            try
+            {
+                _ = _selectedGamePlan.GetProjectFileLength(file);
+            }
+            catch (FileNotFoundException)
+            {
+                missing.Add(file);
+            }
+            catch (IOException)
+            {
+                missing.Add(file);
+            }
+        }
 
-        var missing = requiredFiles
-            .Where(file => !File.Exists(Path.Combine(folder, file)))
-            .ToArray();
-
-        if (missing.Length != 0)
+        if (missing.Count != 0)
         {
             error =
                 "This project cannot be updated because it is missing:\n\n" +
                 string.Join("\n", missing) +
                 "\n\nSave the game plan in the editor before updating devices.";
-
             return false;
         }
 
@@ -583,17 +586,23 @@ public partial class ProjectUpdatePage : ContentPage
                                 $"Uploading {update.FileName}... {update.Percentage}%";
                         });
 
-                    bool uploaded =
-                        await _networkService
+                    bool uploaded;
+                    await using (var source =
+                        _selectedGamePlan.OpenProjectFileReadStream(fileName))
+                    {
+                        var fileLength =
+                            _selectedGamePlan.GetProjectFileLength(fileName);
+
+                        uploaded = await _networkService
                             .UploadProjectFileAsync(
                                 row.Device,
-                                Path.Combine(
-                                    _projectDirectory!,
-                                    fileName),
+                                source,
+                                fileLength,
                                 fileName,
                                 username,
                                 password,
                                 progress: progress);
+                    }
 
                     /*
                      * If Back was pressed during the transfer,
