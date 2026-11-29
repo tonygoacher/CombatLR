@@ -108,7 +108,7 @@ namespace CombatLR.mobile.Pages
             {
                 try
                 {
-                    await _selectedGamePlan.SelectProjectAsync(_projectDirectory);
+                    await _selectedGamePlan.ReloadGamePlanAsync();
                 }
                 catch (Exception ex)
                 {
