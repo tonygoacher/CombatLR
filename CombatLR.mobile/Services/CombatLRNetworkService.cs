@@ -11,6 +11,19 @@ using System.Text.Json.Serialization;
 
 namespace CombatLR.mobile.Services;
 
+public sealed class FtpAuthenticationException : Exception
+{
+    public FtpAuthenticationException(string message, string deviceId, string fileName)
+        : base(message)
+    {
+        DeviceId = deviceId;
+        FileName = fileName;
+    }
+
+    public string DeviceId { get; }
+    public string FileName { get; }
+}
+
 public sealed class FtpTransferProgress
 {
     public string FileName { get; init; } = "";
@@ -946,10 +959,25 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
         {
             if (ex.Response is FtpWebResponse ftpResponse)
             {
+                string statusDescription =
+                    ftpResponse.StatusDescription?.Trim() ?? "";
+
                 Console.WriteLine(
                     $"CombatLR FTP: upload of {remoteFileName} to " +
                     $"{device.DeviceId} failed: " +
-                    $"{ftpResponse.StatusCode} {ftpResponse.StatusDescription?.Trim()}");
+                    $"{ftpResponse.StatusCode} {statusDescription}");
+
+                if (ftpResponse.StatusCode == FtpStatusCode.NotLoggedIn)
+                {
+                    ftpResponse.Dispose();
+
+                    throw new FtpAuthenticationException(
+                        $"The FTP server rejected the login for device {device.DeviceId}. " +
+                        "Check the FTP username and password.",
+                        device.DeviceId,
+                        remoteFileName);
+                }
+
                 ftpResponse.Dispose();
             }
             else
