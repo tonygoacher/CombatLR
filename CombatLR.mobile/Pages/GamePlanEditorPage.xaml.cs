@@ -3,9 +3,6 @@ using CombatLR.mobile.Services;
 using Microsoft.Maui.Controls.Shapes;
 using System.Text.Json;
 
-#if ANDROID
-[assembly: Android.App.UsesPermission(Android.Manifest.Permission.ManageExternalStorage)]
-#endif
 
 namespace CombatLR.mobile.Pages
 {
