@@ -15,6 +15,7 @@ public sealed class AndroidSafStorageService
     private const string DocumentIdColumn = DocumentsContract.Document.ColumnDocumentId;
     private const string DisplayNameColumn = DocumentsContract.Document.ColumnDisplayName;
     private const string MimeTypeColumn = DocumentsContract.Document.ColumnMimeType;
+    private const string SizeColumn = DocumentsContract.Document.ColumnSize;
 
     public Android.Net.Uri? GetGrantedTreeUri()
     {
@@ -118,6 +119,15 @@ public sealed class AndroidSafStorageService
             .FirstOrDefault(document =>
                 string.Equals(document.Name, displayName, StringComparison.Ordinal))
             ?.Uri;
+    }
+
+    public long GetLength(Android.Net.Uri documentUri)
+    {
+        using var cursor = Query(documentUri, [SizeColumn]);
+        if (cursor?.MoveToFirst() != true || cursor.IsNull(0))
+            throw new IOException($"Could not determine document size: {documentUri}");
+
+        return cursor.GetLong(0);
     }
 
     public Stream OpenRead(Android.Net.Uri documentUri)
