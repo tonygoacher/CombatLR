@@ -585,21 +585,44 @@ public partial class ProjectUpdatePage : ContentPage
                         });
 
                     bool uploaded;
-                    await using (var source =
-                        _selectedGamePlan.OpenProjectFileReadStream(fileName))
+                    try
                     {
-                        var fileLength =
-                            _selectedGamePlan.GetProjectFileLength(fileName);
+                        await using (var source =
+                            _selectedGamePlan.OpenProjectFileReadStream(fileName))
+                        {
+                            var fileLength =
+                                _selectedGamePlan.GetProjectFileLength(fileName);
 
-                        uploaded = await _networkService
-                            .UploadProjectFileAsync(
-                                row.Device,
-                                source,
-                                fileLength,
-                                fileName,
-                                username,
-                                password,
-                                progress: progress);
+                            uploaded = await _networkService
+                                .UploadProjectFileAsync(
+                                    row.Device,
+                                    source,
+                                    fileLength,
+                                    fileName,
+                                    username,
+                                    password,
+                                    progress: progress);
+                        }
+                    }
+                    catch (FtpAuthenticationException ex)
+                    {
+                        bool cancelRemaining = await DisplayAlert(
+                            "FTP Login Failed",
+                            $"{ex.Message}\n\nThe ESP32 rejected the FTP credentials while uploading {ex.FileName}.\n\nDo you want to cancel the remaining uploads?",
+                            "Cancel uploads",
+                            "Continue");
+
+                        if (cancelRemaining)
+                        {
+                            _cancelUpdate = true;
+                            success = false;
+                            row.Status = "Cancelled";
+                            row.Progress = 0;
+                            row.IsSelected = true;
+                            break;
+                        }
+
+                        uploaded = false;
                     }
 
                     /*
