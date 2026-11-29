@@ -292,7 +292,7 @@ namespace CombatLR.mobile.Pages
                 _coordinateService = new MapCoordinateService(_mapDefinition);
 
                 // Load the bitmap from the authoritative selected project.
-                await using var input = File.OpenRead(_selectedGamePlan.MapBitmapPath);
+                await using var input = _selectedGamePlan.OpenMapBitmapStream();
                 using var memory = new MemoryStream();
                 await input.CopyToAsync(memory);
                 var bytes = memory.ToArray();
