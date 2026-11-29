@@ -2,6 +2,7 @@
 using Android.Content;
 using Android.Content.PM;
 using Android.OS;
+using Microsoft.Maui.ApplicationModel;
 using AndroidX.Browser.Trusted;
 
 namespace CombatLR.mobile
