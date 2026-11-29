@@ -61,6 +61,12 @@ public sealed class AndroidSafStorageService
         Preferences.Default.Remove(TreeUriPreferenceKey);
     }
 
+    public Android.Net.Uri GetTreeRootUri(Android.Net.Uri treeUri)
+    {
+        var documentId = DocumentsContract.GetTreeDocumentId(treeUri);
+        return DocumentsContract.BuildDocumentUriUsingTree(treeUri, documentId);
+    }
+
     public string? GetDisplayName(Android.Net.Uri documentUri)
     {
         using var cursor = Query(documentUri, [DisplayNameColumn]);
