@@ -143,6 +143,38 @@ public sealed class SelectedGamePlanService
         SelectionChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    public void OnSafProjectDirectoryRenamed(
+        Android.Net.Uri oldProjectUri,
+        Android.Net.Uri newProjectUri)
+    {
+        if (_projectUri?.ToString() != oldProjectUri.ToString())
+            return;
+
+        var children = _saf.GetChildren(_treeUri!, newProjectUri);
+        var mapBitmap = children.FirstOrDefault(item =>
+            !item.IsDirectory && item.Name == "map.bmp");
+        var mapJson = children.FirstOrDefault(item =>
+            !item.IsDirectory && item.Name == "map.json");
+        var gamePlan = children.FirstOrDefault(item =>
+            !item.IsDirectory && item.Name == "gameplan.json");
+
+        if (mapBitmap is null || mapJson is null || gamePlan is null)
+            throw new InvalidDataException("The renamed project is missing one or more required files.");
+
+        _projectUri = newProjectUri;
+        _mapBitmapUri = mapBitmap.Uri;
+        _mapJsonUri = mapJson.Uri;
+        _gamePlanUri = gamePlan.Uri;
+        ProjectDirectory = newProjectUri.ToString();
+        ProjectName = _saf.GetDisplayName(newProjectUri) ?? ProjectName;
+
+        if (GamePlan is not null)
+            GamePlan.ProjectName = ProjectName ?? string.Empty;
+
+        MapBitmapPath = mapBitmap.Uri.ToString();
+        SelectionChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     public Stream OpenMapBitmapStream()
     {
         if (_mapBitmapUri is null)
