@@ -13,12 +13,7 @@ public class GamePlanService
 
     public GamePlan CreateNew()
     {
-        // Version zero is an unsaved game plan. The first successful save
-        // becomes version 1.
-        return new GamePlan
-        {
-            Version = 0
-        };
+        return new GamePlan { Version = 0 };
     }
 
     public Task SaveAsync(GamePlan gamePlan, string filePath)
@@ -26,11 +21,27 @@ public class GamePlanService
         return SaveCoreAsync(gamePlan, filePath, incrementVersion: true);
     }
 
-    // Used when preparing the currently selected plan for device upload.
-    // Uploading must not itself create a new game plan version.
     public Task SaveCurrentVersionAsync(GamePlan gamePlan, string filePath)
     {
         return SaveCoreAsync(gamePlan, filePath, incrementVersion: false);
+    }
+
+    /// <summary>
+    /// Serializes a plan to a caller-owned writable stream. The stream remains
+    /// open; this overload is used for Android SAF document streams.
+    /// </summary>
+    public Task SaveAsync(GamePlan gamePlan, Stream destination)
+    {
+        return SaveToStreamAsync(gamePlan, destination, incrementVersion: true);
+    }
+
+    /// <summary>
+    /// Writes the plan without changing its version, e.g. immediately before
+    /// transferring the selected plan to a game device.
+    /// </summary>
+    public Task SaveCurrentVersionAsync(GamePlan gamePlan, Stream destination)
+    {
+        return SaveToStreamAsync(gamePlan, destination, incrementVersion: false);
     }
 
     private static async Task SaveCoreAsync(
@@ -47,34 +58,52 @@ public class GamePlanService
 
         Directory.CreateDirectory(directory);
 
+        var tempPath = filePath + ".tmp";
+        try
+        {
+            await using (var stream = new FileStream(
+                tempPath, FileMode.Create, FileAccess.Write, FileShare.None,
+                bufferSize: 16 * 1024, useAsync: true))
+            {
+                await SaveToStreamAsync(gamePlan, stream, incrementVersion);
+            }
+
+            File.Move(tempPath, filePath, overwrite: true);
+        }
+        catch
+        {
+            if (File.Exists(tempPath))
+                File.Delete(tempPath);
+            throw;
+        }
+    }
+
+    private static async Task SaveToStreamAsync(
+        GamePlan gamePlan,
+        Stream destination,
+        bool incrementVersion)
+    {
+        ArgumentNullException.ThrowIfNull(gamePlan);
+        ArgumentNullException.ThrowIfNull(destination);
+
+        if (!destination.CanWrite)
+            throw new ArgumentException("The destination stream is not writable.", nameof(destination));
+
         var originalVersion = gamePlan.Version;
         var newVersion = incrementVersion
             ? Math.Max(0, originalVersion) + 1
             : originalVersion;
 
-        gamePlan.Version = newVersion;
-        var json = JsonSerializer.Serialize(gamePlan, JsonOptions);
-        gamePlan.Version = originalVersion;
-
-        var tempPath = filePath + ".tmp";
-
         try
         {
-            await File.WriteAllTextAsync(tempPath, json);
-
-            if (File.Exists(filePath))
-                File.Delete(filePath);
-
-            File.Move(tempPath, filePath);
+            gamePlan.Version = newVersion;
+            await JsonSerializer.SerializeAsync(destination, gamePlan, JsonOptions);
+            await destination.FlushAsync();
             gamePlan.Version = newVersion;
         }
         catch
         {
             gamePlan.Version = originalVersion;
-
-            if (File.Exists(tempPath))
-                File.Delete(tempPath);
-
             throw;
         }
     }
@@ -82,16 +111,23 @@ public class GamePlanService
     public async Task<GamePlan> LoadAsync(string filePath)
     {
         await using var stream = File.OpenRead(filePath);
+        return await LoadAsync(stream);
+    }
+
+    /// <summary>
+    /// Loads a plan from a caller-owned readable stream. The stream remains open.
+    /// </summary>
+    public async Task<GamePlan> LoadAsync(Stream source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
 
         var gamePlan = await JsonSerializer.DeserializeAsync<GamePlan>(
-            stream,
+            source,
             JsonOptions);
 
         if (gamePlan is null)
             throw new InvalidDataException("gameplan.json produced no GamePlan.");
 
-        // Older game plans may not have had a version. They remain loadable;
-        // their first save will establish version 1.
         if (gamePlan.Version < 0)
             gamePlan.Version = 0;
 
