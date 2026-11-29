@@ -424,9 +424,7 @@ public partial class ProjectUpdatePage : ContentPage
             return;
         }
 
-        if (!ValidateProjectFolder(
-                _projectDirectory,
-                out string validationError))
+        if (!ValidateSelectedProjectFiles(out string validationError))
         {
             await DisplayAlert(
                 "Invalid Project",
