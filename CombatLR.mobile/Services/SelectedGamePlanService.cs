@@ -101,9 +101,16 @@ public sealed class SelectedGamePlanService
         if (mapDefinition is null)
             throw new InvalidDataException("map.json produced no MapDefinition.");
 
-        var gamePlan = gamePlanDocument is null
-            ? _planService.CreateNew()
-            : await _planService.LoadAsync(_saf.OpenRead(gamePlanDocument.Uri));
+        GamePlan gamePlan;
+        if (gamePlanDocument is null)
+        {
+            gamePlan = _planService.CreateNew();
+        }
+        else
+        {
+            await using var gamePlanStream = _saf.OpenRead(gamePlanDocument.Uri);
+            gamePlan = await _planService.LoadAsync(gamePlanStream);
+        }
 
         var projectName = _saf.GetDisplayName(projectUri) ?? "CombatLR Project";
         gamePlan.ProjectName = projectName;
