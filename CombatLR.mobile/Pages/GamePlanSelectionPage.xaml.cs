@@ -209,8 +209,9 @@ public partial class GamePlanSelectionPage : ContentPage
         try
         {
 #if ANDROID
-            var renamedUri = _saf.Rename(Android.Net.Uri.Parse(selected.Directory), name);
-            _selectedPlan.OnSafProjectDirectoryRenamed(renamedUri);
+            var oldUri = Android.Net.Uri.Parse(selected.Directory);
+            var renamedUri = _saf.Rename(oldUri, name);
+            _selectedPlan.OnSafProjectDirectoryRenamed(oldUri, renamedUri);
 #else
             var target = Path.Combine(
                 SelectedGamePlanService.GetProjectsDirectory()!, name);
