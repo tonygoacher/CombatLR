@@ -58,6 +58,7 @@ public class GamePlanService
 
         Directory.CreateDirectory(directory);
 
+        var originalVersion = gamePlan.Version;
         var tempPath = filePath + ".tmp";
         try
         {
@@ -72,6 +73,7 @@ public class GamePlanService
         }
         catch
         {
+            gamePlan.Version = originalVersion;
             if (File.Exists(tempPath))
                 File.Delete(tempPath);
             throw;
