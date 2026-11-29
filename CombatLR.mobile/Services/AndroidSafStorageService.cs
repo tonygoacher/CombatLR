@@ -26,8 +26,8 @@ public sealed class AndroidSafStorageService
         var hasGrant = Platform.CurrentActivity?.ContentResolver?
             .PersistedUriPermissions?
             .Any(permission => permission.Uri?.ToString() == value &&
-                               permission.ReadPermission &&
-                               permission.WritePermission) == true;
+                               permission.IsReadPermission &&
+                               permission.IsWritePermission) == true;
 
         return hasGrant ? uri : null;
     }
