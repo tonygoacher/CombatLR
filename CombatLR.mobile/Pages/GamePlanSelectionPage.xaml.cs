@@ -7,6 +7,10 @@ public partial class GamePlanSelectionPage : ContentPage
 {
     private readonly SelectedGamePlanService _selectedPlan;
     private readonly List<ProjectOption> _projects = new();
+#if ANDROID
+    private readonly AndroidSafStorageService _saf = new();
+    private Android.Net.Uri? _treeUri;
+#endif
 
     public GamePlanSelectionPage(SelectedGamePlanService selectedPlan)
     {
@@ -25,10 +29,7 @@ public partial class GamePlanSelectionPage : ContentPage
     private async void AboutButton_Clicked(object? sender, EventArgs e)
     {
         var version = AppInfo.Current.VersionString;
-        await DisplayAlert(
-            "About CombatLR",
-            $"CombatLR Mobile\nVersion {version}",
-            "OK");
+        await DisplayAlert("About CombatLR", $"CombatLR Mobile\nVersion {version}", "OK");
     }
 
     private void RefreshProjects()
@@ -36,44 +37,59 @@ public partial class GamePlanSelectionPage : ContentPage
         try
         {
 #if ANDROID
-            if (Android.OS.Build.VERSION.SdkInt >= Android.OS.BuildVersionCodes.R &&
-                !Android.OS.Environment.IsExternalStorageManager)
+            _treeUri = _saf.GetGrantedTreeUri();
+            if (_treeUri is null)
             {
-                PlanInfoLabel.Text =
-                    "Android storage access is required. Enable “Allow access to manage all files” for CombatLR, then refresh.";
-                RefreshButton.IsEnabled = true;
-                ContinueButton.IsEnabled = false;
-                RenameProjectButton.IsEnabled = false;
+                SetNoFolderSelected();
                 return;
             }
-#endif
 
+            var rootUri = _saf.GetTreeRootUri(_treeUri);
+            var folderName = _saf.GetDisplayName(rootUri);
+            if (!string.Equals(folderName, "CombatLR", StringComparison.OrdinalIgnoreCase))
+            {
+                PlanInfoLabel.Text =
+                    "The selected folder is not named CombatLR. Select Documents/CombatLR.";
+                SetProjectControls(false);
+                return;
+            }
+
+            _projects.Clear();
+            foreach (var directory in _saf.GetChildren(_treeUri, rootUri)
+                         .Where(item => item.IsDirectory))
+            {
+                var files = _saf.GetChildren(_treeUri, directory.Uri);
+                if (files.Any(item => !item.IsDirectory && item.Name == "map.bmp") &&
+                    files.Any(item => !item.IsDirectory && item.Name == "map.json"))
+                {
+                    _projects.Add(new ProjectOption(directory.Name, directory.Uri.ToString()));
+                }
+            }
+#else
             var root = SelectedGamePlanService.GetProjectsDirectory();
             if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
             {
                 PlanInfoLabel.Text = root is null
                     ? "The Documents folder could not be located."
                     : $"No CombatLR projects folder was found at:\n{root}";
-                RefreshButton.IsEnabled = true;
-                ContinueButton.IsEnabled = false;
-                RenameProjectButton.IsEnabled = false;
+                SetProjectControls(false);
                 return;
             }
 
             _projects.Clear();
             _projects.AddRange(Directory.GetDirectories(root)
                 .Where(SelectedGamePlanService.IsValidProjectDirectory)
-                .Select(projectPath => new ProjectOption(
-                    Path.GetFileName(projectPath) ?? projectPath, projectPath))
-                .OrderBy(project => project.Name, StringComparer.OrdinalIgnoreCase));
-
+                .Select(path => new ProjectOption(Path.GetFileName(path) ?? path, path)));
+#endif
+            _projects.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
             ProjectPicker.ItemsSource = null;
             ProjectPicker.ItemsSource = _projects;
 
             if (_selectedPlan.ProjectDirectory is not null)
             {
-                ProjectPicker.SelectedItem = _projects.FirstOrDefault(
-                    project => PathsEqual(project.Directory, _selectedPlan.ProjectDirectory));
+                ProjectPicker.SelectedItem = _projects.FirstOrDefault(project =>
+                    string.Equals(project.Directory, _selectedPlan.ProjectDirectory,
+                        StringComparison.OrdinalIgnoreCase));
             }
 
             PlanInfoLabel.Text = _projects.Count == 0
@@ -81,14 +97,33 @@ public partial class GamePlanSelectionPage : ContentPage
                 : $"{_projects.Count} project(s) available.";
             UpdateSelectionButtons();
             RefreshButton.IsEnabled = true;
+#if ANDROID
+            RefreshButton.Text = "REFRESH PROJECTS";
+#endif
         }
         catch (Exception ex)
         {
             PlanInfoLabel.Text = $"Could not discover projects:\n{ex.Message}";
-            ContinueButton.IsEnabled = false;
-            RenameProjectButton.IsEnabled = false;
+            SetProjectControls(false);
             RefreshButton.IsEnabled = true;
         }
+    }
+
+    private void SetNoFolderSelected()
+    {
+        _projects.Clear();
+        ProjectPicker.ItemsSource = null;
+        PlanInfoLabel.Text =
+            "Select your existing Documents/CombatLR folder to grant CombatLR access to your projects.";
+        SetProjectControls(false);
+        RefreshButton.IsEnabled = true;
+        RefreshButton.Text = "SELECT COMBATLR FOLDER";
+    }
+
+    private void SetProjectControls(bool enabled)
+    {
+        ContinueButton.IsEnabled = false;
+        RenameProjectButton.IsEnabled = false;
     }
 
     private void ProjectPicker_SelectedIndexChanged(object? sender, EventArgs e)
@@ -114,7 +149,15 @@ public partial class GamePlanSelectionPage : ContentPage
         try
         {
             PlanInfoLabel.Text = $"Loading {selected.Name}...";
+#if ANDROID
+            if (_treeUri is null)
+                throw new InvalidOperationException("Select the CombatLR folder first.");
+            await _selectedPlan.SelectSafProjectAsync(
+                _treeUri,
+                Android.Net.Uri.Parse(selected.Directory));
+#else
             await _selectedPlan.SelectProjectAsync(selected.Directory);
+#endif
             await Navigation.PushAsync(new MainPage(_selectedPlan));
         }
         catch (Exception ex)
@@ -147,106 +190,66 @@ public partial class GamePlanSelectionPage : ContentPage
         if (requestedName is null)
             return;
 
-        if (!TryValidateProjectName(
-                requestedName,
-                selected.Directory,
-                SelectedGamePlanService.GetProjectsDirectory(),
-                out var targetDirectory,
-                out var validationError))
+        var name = requestedName.Trim();
+        if (!IsValidProjectName(name, out string validationError))
         {
             await DisplayAlert("Invalid Project Name", validationError, "OK");
             return;
         }
 
-        if (targetDirectory is null ||
-            PathsEqual(selected.Directory, targetDirectory))
+        if (_projects.Any(project =>
+                !string.Equals(project.Directory, selected.Directory, StringComparison.Ordinal) &&
+                string.Equals(project.Name, name, StringComparison.OrdinalIgnoreCase)))
         {
-            PlanInfoLabel.Text = "The project name has not changed.";
+            await DisplayAlert("Invalid Project Name",
+                "A project with that name already exists.", "OK");
             return;
         }
 
-        RenameProjectButton.IsEnabled = false;
-        ContinueButton.IsEnabled = false;
-        RefreshButton.IsEnabled = false;
-
         try
         {
-            Directory.Move(selected.Directory, targetDirectory);
-
-            // Keep any already-loaded selection in sync with the moved folder.
-            _selectedPlan.OnProjectDirectoryRenamed(
-                selected.Directory,
-                targetDirectory);
-
+#if ANDROID
+            var renamedUri = _saf.Rename(Android.Net.Uri.Parse(selected.Directory), name);
+            _selectedPlan.OnSafProjectDirectoryRenamed(renamedUri);
+#else
+            var target = Path.Combine(
+                SelectedGamePlanService.GetProjectsDirectory()!, name);
+            if (!string.Equals(selected.Directory, target, StringComparison.OrdinalIgnoreCase))
+                Directory.Move(selected.Directory, target);
+            _selectedPlan.OnProjectDirectoryRenamed(selected.Directory, target);
+#endif
             RefreshProjects();
-
-            // RefreshProjects may restore a previously selected project. The
-            // folder just renamed must remain selected for the Continue action.
-            ProjectPicker.SelectedItem = _projects.FirstOrDefault(
-                project => PathsEqual(project.Directory, targetDirectory));
-
-            UpdateSelectionButtons();
-            PlanInfoLabel.Text =
-                $"Project renamed to “{Path.GetFileName(targetDirectory)}”.";
+            ProjectPicker.SelectedItem = _projects.FirstOrDefault(project =>
+                string.Equals(project.Name, name, StringComparison.OrdinalIgnoreCase));
+            PlanInfoLabel.Text = $"Project renamed to “{name}”.";
         }
         catch (Exception ex)
         {
-            UpdateSelectionButtons();
-            await DisplayAlert(
-                "Rename Failed",
-                $"The project directory could not be renamed.\n\n{ex.Message}",
-                "OK");
-        }
-        finally
-        {
-            RefreshButton.IsEnabled = true;
-            UpdateSelectionButtons();
+            await DisplayAlert("Rename Failed",
+                $"The project directory could not be renamed.\n\n{ex.Message}", "OK");
         }
     }
 
-    private static bool TryValidateProjectName(
-        string requestedName,
-        string sourceDirectory,
-        string? projectsRoot,
-        out string? targetDirectory,
-        out string error)
+    private static bool IsValidProjectName(string name, out string error)
     {
-        targetDirectory = null;
-        error = string.Empty;
-
-        var name = requestedName.Trim();
-        if (string.IsNullOrWhiteSpace(name))
+        error = "";
+        if (string.IsNullOrWhiteSpace(name) || name is "." or "..")
         {
-            error = "A project name cannot be empty.";
+            error = "A project name cannot be empty, “.” or “..”.";
             return false;
         }
 
-        if (name is "." or "..")
-        {
-            error = "The project name cannot be “.” or “..”.";
-            return false;
-        }
-
-        // Apply Windows filename restrictions on every platform so projects
-        // can be moved between Android, Windows and other supported devices.
-        const string crossPlatformInvalidCharacters = "<>:\"/\\|?*";
-        if (name.Any(character =>
-                character < 32 ||
-                crossPlatformInvalidCharacters.Contains(character) ||
-                Path.GetInvalidFileNameChars().Contains(character)))
+        const string invalid = "<>:\"/\\|?*";
+        if (name.Any(ch => ch < 32 || invalid.Contains(ch) ||
+                           Path.GetInvalidFileNameChars().Contains(ch)) ||
+            name.EndsWith(' ') || name.EndsWith('.'))
         {
             error = "The project name contains a character that is not allowed in a directory name.";
             return false;
         }
 
-        if (name.EndsWith(' ') || name.EndsWith('.'))
-        {
-            error = "A project name cannot end with a space or a period.";
-            return false;
-        }
-
         var deviceName = name.Split('.')[0].TrimEnd(' ', '.');
-        var reservedNames = new[]
+        string[] reserved =
         {
             "CON", "PRN", "AUX", "NUL",
             "COM1", "COM2", "COM3", "COM4", "COM5",
@@ -254,103 +257,45 @@ public partial class GamePlanSelectionPage : ContentPage
             "LPT1", "LPT2", "LPT3", "LPT4", "LPT5",
             "LPT6", "LPT7", "LPT8", "LPT9"
         };
-
-        if (reservedNames.Contains(deviceName, StringComparer.OrdinalIgnoreCase))
+        if (reserved.Contains(deviceName, StringComparer.OrdinalIgnoreCase))
         {
-            error = "That name is reserved by Windows and cannot be used for a project directory.";
+            error = "That name is reserved by Windows.";
             return false;
         }
 
-        if (string.IsNullOrWhiteSpace(projectsRoot))
-        {
-            error = "The CombatLR projects directory could not be located.";
-            return false;
-        }
-
-        try
-        {
-            var rootPath = Path.TrimEndingDirectorySeparator(
-                Path.GetFullPath(projectsRoot));
-            var sourcePath = Path.GetFullPath(sourceDirectory);
-            var sourceParent = Path.GetDirectoryName(sourcePath);
-
-            if (sourceParent is null || !PathsEqual(sourceParent, rootPath))
-            {
-                error = "The selected project is not directly inside the CombatLR projects directory.";
-                return false;
-            }
-
-            var destinationPath = Path.GetFullPath(Path.Combine(rootPath, name));
-            var destinationParent = Path.GetDirectoryName(destinationPath);
-
-            if (destinationParent is null || !PathsEqual(destinationParent, rootPath))
-            {
-                error = "The project name must be a single directory name, not a path.";
-                return false;
-            }
-
-            if (!PathsEqual(sourcePath, destinationPath) &&
-                (Directory.Exists(destinationPath) || File.Exists(destinationPath)))
-            {
-                error = "A file or project directory with that name already exists.";
-                return false;
-            }
-
-            targetDirectory = destinationPath;
-            return true;
-        }
-        catch (Exception ex) when (
-            ex is ArgumentException ||
-            ex is NotSupportedException ||
-            ex is PathTooLongException)
-        {
-            error = $"The project name is not valid. {ex.Message}";
-            return false;
-        }
-    }
-
-    private static bool PathsEqual(string first, string second)
-    {
-        try
-        {
-            return string.Equals(
-                Path.TrimEndingDirectorySeparator(Path.GetFullPath(first)),
-                Path.TrimEndingDirectorySeparator(Path.GetFullPath(second)),
-                StringComparison.OrdinalIgnoreCase);
-        }
-        catch
-        {
-            return false;
-        }
+        return true;
     }
 
     private async void RefreshButton_Clicked(object? sender, EventArgs e)
     {
 #if ANDROID
-        if (Android.OS.Build.VERSION.SdkInt >= Android.OS.BuildVersionCodes.R &&
-            !Android.OS.Environment.IsExternalStorageManager)
+        if (_saf.GetGrantedTreeUri() is null)
         {
-            var packageUri = Android.Net.Uri.Parse(
-                $"package:{Android.App.Application.Context.PackageName}");
-            var settingsIntent = new Android.Content.Intent(
-                Android.Provider.Settings.ActionManageAppAllFilesAccessPermission,
-                packageUri);
-            var activity = Microsoft.Maui.ApplicationModel.Platform.CurrentActivity;
-
-            if (activity is null)
+            try
             {
-                await DisplayAlert("Storage Access Required",
-                    "CombatLR could not access the current Android activity. Please try again.",
-                    "OK");
+                var selectedTree = await MainActivity.PickCombatLRFolderAsync();
+                if (selectedTree is null)
+                    return;
+
+                var rootUri = _saf.GetTreeRootUri(selectedTree);
+                var folderName = _saf.GetDisplayName(rootUri);
+                if (!string.Equals(folderName, "CombatLR", StringComparison.OrdinalIgnoreCase))
+                {
+                    await DisplayAlert(
+                        "Choose CombatLR",
+                        "Please select the existing Documents/CombatLR folder, not its parent Documents folder or an individual project.",
+                        "OK");
+                    return;
+                }
+
+                _saf.StoreGrantedTreeUri(selectedTree);
+            }
+            catch (Exception ex)
+            {
+                await DisplayAlert("Storage Access",
+                    $"Could not access the selected folder.\n\n{ex.Message}", "OK");
                 return;
             }
-
-            activity.StartActivity(settingsIntent);
-            await DisplayAlert("Storage Access Required",
-                "Android requires CombatLR to access project files in Documents/CombatLR. " +
-                "Enable “Allow access to manage all files” for CombatLR, return to the app, " +
-                "then press Refresh Projects.",
-                "OK");
         }
 #endif
         RefreshProjects();
