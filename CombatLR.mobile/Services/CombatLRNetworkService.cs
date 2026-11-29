@@ -11,6 +11,19 @@ using System.Text.Json.Serialization;
 
 namespace CombatLR.mobile.Services;
 
+public sealed class FtpAuthenticationException : Exception
+{
+    public FtpAuthenticationException(string message, string deviceId, string fileName)
+        : base(message)
+    {
+        DeviceId = deviceId;
+        FileName = fileName;
+    }
+
+    public string DeviceId { get; }
+    public string FileName { get; }
+}
+
 public sealed class FtpTransferProgress
 {
     public string FileName { get; init; } = "";
@@ -817,17 +830,56 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
         CancellationToken cancellationToken = default,
         IProgress<FtpTransferProgress>? progress = null)
     {
+        if (!File.Exists(localFilePath))
+            return false;
+
+        var fileInfo = new FileInfo(localFilePath);
+        await using var source = new FileStream(
+            localFilePath,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read,
+            bufferSize: 16 * 1024,
+            useAsync: true);
+
+        return await UploadProjectFileAsync(
+            device,
+            source,
+            fileInfo.Length,
+            remoteFileName,
+            username,
+            password,
+            cancellationToken,
+            progress);
+    }
+
+    /// <summary>
+    /// Uploads a caller-provided stream over FTP. The caller retains ownership
+    /// of the source stream; this supports Android SAF documents without
+    /// converting them to filesystem paths.
+    /// </summary>
+    public async Task<bool> UploadProjectFileAsync(
+        CombatLRDevice device,
+        Stream sourceStream,
+        long totalBytes,
+        string remoteFileName,
+        string username,
+        string password,
+        CancellationToken cancellationToken = default,
+        IProgress<FtpTransferProgress>? progress = null)
+    {
         if (!device.IsOnline ||
             !device.FtpMode ||
             string.IsNullOrWhiteSpace(device.IpAddress) ||
-            !File.Exists(localFilePath) ||
+            sourceStream is null ||
+            !sourceStream.CanRead ||
+            totalBytes < 0 ||
             string.IsNullOrWhiteSpace(username))
         {
             return false;
         }
 
         FtpWebRequest? request = null;
-        long totalBytes = 0;
         long bytesTransferred = 0;
 
         try
@@ -842,19 +894,7 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
             request.KeepAlive = false;
             request.Timeout = 10000;
             request.ReadWriteTimeout = 10000;
-
-            var fileInfo = new FileInfo(localFilePath);
-            totalBytes = fileInfo.Length;
             request.ContentLength = totalBytes;
-
-            await using FileStream fileStream =
-                new FileStream(
-                    localFilePath,
-                    FileMode.Open,
-                    FileAccess.Read,
-                    FileShare.Read,
-                    bufferSize: 16 * 1024,
-                    useAsync: true);
 
             byte[] buffer = new byte[16 * 1024];
 
@@ -865,14 +905,10 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
                 TotalBytes = totalBytes
             });
 
-            // Send the complete file. Reaching 100% means all bytes have
-            // successfully been accepted by the FTP request stream.
-            await using (Stream requestStream =
-                await request.GetRequestStreamAsync())
+            await using (Stream requestStream = await request.GetRequestStreamAsync())
             {
                 int bytesRead;
-
-                while ((bytesRead = await fileStream.ReadAsync(
+                while ((bytesRead = await sourceStream.ReadAsync(
                            buffer.AsMemory(0, buffer.Length),
                            cancellationToken)) > 0)
                 {
@@ -891,15 +927,17 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
                 }
             }
 
-            // The data stream is now closed. Normally the FTP server returns
-            // a 226 response here. SimpleFTPServer can, however, close the
-            // control connection without FtpWebRequest receiving that final
-            // response. Do not turn a successfully transferred file into a
-            // failed update just because that final acknowledgement is lost.
+            if (bytesTransferred != totalBytes)
+            {
+                Console.WriteLine(
+                    $"CombatLR FTP: {remoteFileName} expected {totalBytes} bytes " +
+                    $"but streamed {bytesTransferred} bytes.");
+                return false;
+            }
+
             try
             {
-                using var response =
-                    (FtpWebResponse)await request.GetResponseAsync();
+                using var response = (FtpWebResponse)await request.GetResponseAsync();
 
                 Console.WriteLine(
                     $"CombatLR FTP: {remoteFileName} -> {device.DeviceId}: " +
@@ -909,17 +947,11 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
                        (int)response.StatusCode < 300;
             }
             catch (WebException ex) when
-                (bytesTransferred == totalBytes &&
-                 ex.Response is null)
+                (bytesTransferred == totalBytes && ex.Response is null)
             {
-                // All file bytes were written successfully, but no FTP
-                // response was received. Treat the transfer as successful.
-                // This handles the SimpleFTPServer/FtpWebRequest completion
-                // behaviour without making the user retry an uploaded file.
                 Console.WriteLine(
                     $"CombatLR FTP: {remoteFileName} -> {device.DeviceId}: " +
                     "transfer complete; no final FTP response received.");
-
                 return true;
             }
         }
@@ -927,10 +959,24 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
         {
             if (ex.Response is FtpWebResponse ftpResponse)
             {
+                string statusDescription =
+                    ftpResponse.StatusDescription?.Trim() ?? "";
+
                 Console.WriteLine(
                     $"CombatLR FTP: upload of {remoteFileName} to " +
                     $"{device.DeviceId} failed: " +
-                    $"{ftpResponse.StatusCode} {ftpResponse.StatusDescription?.Trim()}");
+                    $"{ftpResponse.StatusCode} {statusDescription}");
+
+                if (ftpResponse.StatusCode == FtpStatusCode.NotLoggedIn)
+                {
+                    ftpResponse.Dispose();
+
+                    throw new FtpAuthenticationException(
+                        $"The FTP server rejected the login for device {device.DeviceId}. " +
+                        "Check the FTP username and password.",
+                        device.DeviceId,
+                        remoteFileName);
+                }
 
                 ftpResponse.Dispose();
             }
@@ -951,7 +997,6 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
             return false;
         }
     }
-
 #pragma warning restore SYSLIB0014
 
     public async ValueTask DisposeAsync()

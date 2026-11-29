@@ -3,9 +3,6 @@ using CombatLR.mobile.Services;
 using Microsoft.Maui.Controls.Shapes;
 using System.Text.Json;
 
-#if ANDROID
-[assembly: Android.App.UsesPermission(Android.Manifest.Permission.ManageExternalStorage)]
-#endif
 
 namespace CombatLR.mobile.Pages
 {
@@ -111,7 +108,7 @@ namespace CombatLR.mobile.Pages
             {
                 try
                 {
-                    await _selectedGamePlan.SelectProjectAsync(_projectDirectory);
+                    await _selectedGamePlan.ReloadGamePlanAsync();
                 }
                 catch (Exception ex)
                 {
@@ -292,7 +289,7 @@ namespace CombatLR.mobile.Pages
                 _coordinateService = new MapCoordinateService(_mapDefinition);
 
                 // Load the bitmap from the authoritative selected project.
-                await using var input = File.OpenRead(_selectedGamePlan.MapBitmapPath);
+                await using var input = _selectedGamePlan.OpenMapBitmapStream();
                 using var memory = new MemoryStream();
                 await input.CopyToAsync(memory);
                 var bytes = memory.ToArray();
