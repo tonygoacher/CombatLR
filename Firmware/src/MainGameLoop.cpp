@@ -24,6 +24,7 @@
 #include "graphics/AddZoneCommand.h"
 #include "PickupTypes.h"
 #include "ZoneEngine.h"
+#include "PickupManager.h"
 #include "statemachine/PowerUpState.h"
 #include "MAX98357ASounds.h"
 #include "statemachine/CombatLRStateMachine.h"
@@ -100,7 +101,8 @@ namespace
     TextureManager textureManager(LittleFS);
     DisplayManager displayManager(textureManager);
 
-    ZoneEngine zoneEngine(gamePlan, displayManager);
+    PickupManager pickupManager(gamePlan, displayManager);
+    ZoneEngine zoneEngine(gamePlan, displayManager, pickupManager);
     MAX98357ASounds sounds(LittleFS,BCLK,LRC,I2S_DATA);
     NavigationData data;
     Pacer zoneUpdatePacer(true);
