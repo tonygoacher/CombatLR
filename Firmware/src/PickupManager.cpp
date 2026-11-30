@@ -145,17 +145,15 @@ void PickupManager::ActivatePickup(
         default: return;
     }
 
-    AddWidgetCommand* command = new AddWidgetCommand(
-        pickup.id,
-        WidgetType::Pickup,
-        pickup.GetPosition(),
-        filename,
-        pickup.type);
-
     if (!_displayManager.Send(
-            std::unique_ptr<IDisplayCommand>(command)))
+            std::unique_ptr<IDisplayCommand>(
+                new AddWidgetCommand(
+                    pickup.id,
+                    WidgetType::Pickup,
+                    pickup.GetPosition(),
+                    filename,
+                    pickup.type))))
     {
-        delete command;
         return;
     }
 
