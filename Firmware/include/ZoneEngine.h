@@ -111,10 +111,6 @@ private:
         const Zone& zone,
         uint32_t gameTimeSeconds) const;
 
-    bool IsPickupActive(
-        const Pickup& pickup,
-        uint32_t gameTimeSeconds) const;
-
     void ActivateZone(
         int zoneIndex);
 
