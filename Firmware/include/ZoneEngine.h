@@ -6,7 +6,7 @@
 
 #include "GamePlan.h"
 #include "graphics/DisplayManager.h"
-#include "IPickupEvent.h"
+#include "PickupManager.h"
 #include "IZoneEvent.h"
 #include "widgets/Widget.h"
 #include "ActiveGameObject.h"
@@ -15,16 +15,12 @@
 class ZoneEngine
 {
 public:
-    struct PickupInfo
-    {
-        uint32_t id;
-        GameCoordinate position;
-        PickupTypes type;
-    };
+    using PickupInfo = PickupManager::PickupInfo;
 
     ZoneEngine(
         const GamePlan& gamePlan,
-        DisplayManager& displayManager);
+        DisplayManager& displayManager,
+        PickupManager& pickupManager);
 
     void Update(
         uint32_t gameTimeSeconds);
@@ -78,10 +74,10 @@ private:
 
     const GamePlan& _gamePlan;
     DisplayManager& _displayManager;
+    PickupManager& _pickupManager;
 
     std::vector<ActiveGameObject> _activeObjects;
 
-    std::deque<IPickupEvent*> _pickupEventListeners;
     std::deque<IZoneEvent*> _zoneEventListeners;
 
     int _currentZoneIndex = -1;
@@ -125,13 +121,6 @@ private:
     void DeactivateZone(
         int zoneIndex);
 
-    void ActivatePickup(
-        const Zone& zone,
-        const Pickup& pickup);
-
-    void DeactivatePickup(
-        uint32_t pickupId);
-
     void RemoveZoneObjects(
         uint32_t zoneId);
 
@@ -150,12 +139,6 @@ private:
         int toZoneIndex);
 
     void CompleteZoneTransition();
-
-    void NotifyPickupActivated(
-        uint32_t pickupId);
-
-    void NotifyPickupDeactivated(
-        uint32_t pickupId);
 
     void NotifyZoneMoveImminent(
         const Zone& zone,
