@@ -18,11 +18,13 @@ namespace
 
 ZoneEngine::ZoneEngine(
     const GamePlan& gamePlan,
-    DisplayManager& displayManager)
+    DisplayManager& displayManager,
+    PickupManager& pickupManager)
     :
     _pacer(true),
     _gamePlan(gamePlan),
     _displayManager(displayManager),
+    _pickupManager(pickupManager),
     _transitionPacer(true),
     _callbacksEnabled(true)
 {
@@ -396,117 +398,10 @@ void ZoneEngine::UpdateZones(
 void ZoneEngine::UpdatePickups(
     uint32_t gameTimeSeconds)
 {
-    const std::vector<Zone>& zones =
-        _gamePlan.GetZones();
-
-    /*
-     * Only pickups belonging to the current zone are
-     * activated. During transition the old zone continues
-     * to own its pickups.
-     */
-    if (_currentZoneIndex >= 0 &&
-        !_zoneTransitionActive &&
-        _currentZoneIndex <
-            static_cast<int>(zones.size()))
-    {
-        const Zone& zone =
-            zones[
-                static_cast<size_t>(
-                    _currentZoneIndex)];
-
-        for (const auto& pickupEntry :
-             zone.pickups)
-        {
-            const Pickup& pickup =
-                pickupEntry.second;
-
-            if (!IsZoneActive(
-                    zone,
-                    gameTimeSeconds))
-            {
-                continue;
-            }
-
-            if (!IsPickupActive(
-                    pickup,
-                    gameTimeSeconds))
-            {
-                continue;
-            }
-
- 
-            if (FindActiveObject(
-                    pickup.id) == nullptr)
-            {
-                ActivatePickup(
-                    zone,
-                    pickup);
-            }
-        }
-    }
-
-    /*
-     * Remove expired pickups.
-     */
-    for (int i =
-             static_cast<int>(
-                 _activeObjects.size()) - 1;
-         i >= 0;
-         --i)
-    {
-        const ActiveGameObject& object =
-            _activeObjects[
-                static_cast<size_t>(i)];
-
-        if (object.type !=
-            WidgetType::Pickup)
-        {
-            continue;
-        }
-
-        const Pickup* pickup = nullptr;
-        const Zone* owningZone = nullptr;
-
-        for (const Zone& zone :
-             zones)
-        {
-            for (const auto& pickupEntry :
-                 zone.pickups)
-            {
-                if (pickupEntry.second.id ==
-                    object.id)
-                {
-                    pickup =
-                        &pickupEntry.second;
-                    owningZone =
-                        &zone;
-                    break;
-                }
-            }
-
-            if (pickup != nullptr)
-            {
-                break;
-            }
-        }
-
-        if (pickup == nullptr ||
-            owningZone == nullptr)
-        {
-            continue;
-        }
-
-        if (!IsZoneActive(
-                *owningZone,
-                gameTimeSeconds) ||
-            !IsPickupActive(
-                *pickup,
-                gameTimeSeconds))
-        {
-            DeactivatePickup(
-                pickup->id);
-        }
-    }
+    _pickupManager.Update(
+        gameTimeSeconds,
+        _currentZoneIndex,
+        !_zoneTransitionActive);
 }
 
 bool ZoneEngine::GetCurrentZoneGeometry(
@@ -924,97 +819,6 @@ void ZoneEngine::DeactivateZone(
         zone.id);
 }
 
-void ZoneEngine::ActivatePickup(
-    const Zone& zone,
-    const Pickup& pickup)
-{
-    (void)zone;
-
-    const char* filename = nullptr;
-
-    switch (pickup.type)
-    {
-        case PickupTypes::Health:
-            filename = "/health.bmp";
-            break;
-
-        case PickupTypes::Ammo:
-            filename = "/reload.bmp";
-            break;
-
-        case PickupTypes::WeaponBonus:
-            filename = "/weapon.bmp";
-            break;
-
-        default:
-            return;
-    }
-
-    AddWidgetCommand* command =
-        new AddWidgetCommand(
-            pickup.id,
-            WidgetType::Pickup,
-            pickup.GetPosition(),
-            filename,
-            pickup.type);
-
-    if (!_displayManager.Send(
-            std::unique_ptr<IDisplayCommand>(
-                command)))
-    {
-        delete command;
-        return;
-    }
-
-    ActiveGameObject object;
-
-    object.id =
-        pickup.id;
-
-    object.position =
-        pickup.GetPosition();
-
-    object.type =
-        WidgetType::Pickup;
-
-    object.claimed =
-        false;
-
-    object.pickupType =
-        pickup.type;
-
-    _activeObjects.push_back(
-        object);
-
-    NotifyPickupActivated(
-        pickup.id);
-}
-
-void ZoneEngine::DeactivatePickup(
-    uint32_t pickupId)
-{
-    Serial.println("Deactivate Pickup");
-    ActiveGameObject* object =
-        FindActiveObject(
-            pickupId);
-
-    if (object == nullptr)
-    {
-        return;
-    }
-
-    _displayManager.Send(
-        std::unique_ptr<IDisplayCommand>(
-            new RemoveWidgetCommand(
-                pickupId)));
-
-    NotifyPickupDeactivated(
-        pickupId);
-
-    RemoveActiveObject(
-        pickupId);
-}
-
 void ZoneEngine::RemoveActiveObject(
     uint32_t objectId)
 {
@@ -1034,43 +838,22 @@ void ZoneEngine::RemoveActiveObject(
 void ZoneEngine::RemoveZoneObjects(
     uint32_t zoneId)
 {
-    Serial.println("RemoveZoneObjects");
-    const size_t zoneIndex = zoneId &~GamePlan::ZoneWidgetIdBase;   // Recover the base zone ID
-
-    const std::vector<Zone>& zones =
-        _gamePlan.GetZones();
+    const size_t zoneIndex = zoneId & ~GamePlan::ZoneWidgetIdBase;
+    const std::vector<Zone>& zones = _gamePlan.GetZones();
 
     if (zoneIndex >= zones.size())
-    {
-        Serial.printf("ZoneEngine::RemoveZoneObjects calculated zone index too big");
         return;
-    }
 
-    const Zone& zone =
-        zones[zoneIndex];
+    const Zone& zone = zones[zoneIndex];
 
     _displayManager.Send(
         std::unique_ptr<IDisplayCommand>(
-            new RemoveWidgetCommand(
-                zone.id)));
+            new RemoveWidgetCommand(zone.id)));
 
-    RemoveActiveObject(
-        zone.id);
+    RemoveActiveObject(zone.id);
 
-    for (const auto& pickupEntry :
-         zone.pickups)
-    {
-        const Pickup& pickup =
-            pickupEntry.second;
-
-        _displayManager.Send(
-            std::unique_ptr<IDisplayCommand>(
-                new RemoveWidgetCommand(
-                    pickup.id)));
-
-        RemoveActiveObject(
-            pickup.id);
-    }
+    // PickupManager owns every pickup widget and its active state.
+    _pickupManager.RemoveZone(zoneId);
 }
 
 
@@ -1114,133 +897,30 @@ ZoneEngine::FindActiveObject(
     return nullptr;
 }
 
-bool  ZoneEngine::GetPickupsWithin(
+bool ZoneEngine::GetPickupsWithin(
     const GameCoordinate& playerPosition,
     float radiusMetres,
     std::vector<PickupInfo>& results) const
 {
-    results.clear();
-
-    radiusMetres = _gamePlan.GetPickupRadius();
-
-    if (radiusMetres < 0.0f)
-    {
-        return false;
-    }
-
-    const float radiusSquared =
-        radiusMetres *
-        radiusMetres;
-
-    for (const ActiveGameObject& object :
-         _activeObjects)
-    {
-        if (object.type !=
-            WidgetType::Pickup ||
-            object.claimed)
-        {
-            continue;
-        }
-
-        const float east =
-            static_cast<float>(
-                object.position.east -
-                playerPosition.east);
-
-        const float north =
-            static_cast<float>(
-                object.position.north -
-                playerPosition.north);
-
-   //     Serial.printf("E: %.3f N: %.3f\n", east, north);
-
-        const float distanceSquared =
-            east * east +
-            north * north;
-
-        if (distanceSquared >
-            radiusSquared)
-        {
-            continue;
-        }
-
-        PickupInfo info;
-
-        info.id =
-            object.id;
-
-        info.position =
-            object.position;
-
-        info.type =
-            object.pickupType;
-
-        results.push_back(info);
-    }
-    return results.size() != 0;
+    return _pickupManager.GetPickupsWithin(
+        playerPosition,
+        radiusMetres,
+        results);
 }
 
-bool ZoneEngine::ClaimPickup(
-    uint32_t pickupId)
+bool ZoneEngine::ClaimPickup(uint32_t pickupId)
 {
-    Serial.printf(
-        "Claiming pickup ID %d\n",
-        (uint16_t)pickupId);
-
-    ActiveGameObject* object =
-        FindActiveObject(pickupId);
-
-    if (object == nullptr)
-    {
-        Serial.println("Pickup not found");
-        return false;
-    }
-
-    if (object->claimed)
-    {
-        Serial.println("Pickup already claimed");
-        return false;
-    }
-
-    object->claimed = true;
-
-    _displayManager.Send(
-        std::unique_ptr<IDisplayCommand>(
-            new RemoveWidgetCommand(
-                pickupId)));
-
-    Serial.println("Claimed");
-    return true;
+    return _pickupManager.ClaimPickup(pickupId);
 }
 
-void ZoneEngine::AddPickupEventListener(
-    IPickupEvent* listener)
+void ZoneEngine::AddPickupEventListener(IPickupEvent* listener)
 {
-    if (listener == nullptr)
-    {
-        return;
-    }
-
-    if (std::find(
-            _pickupEventListeners.begin(),
-            _pickupEventListeners.end(),
-            listener) ==
-        _pickupEventListeners.end())
-    {
-        _pickupEventListeners.push_back(
-            listener);
-    }
+    _pickupManager.AddPickupEventListener(listener);
 }
 
-void ZoneEngine::RemovePickupEventListener(
-    IPickupEvent* listener)
+void ZoneEngine::RemovePickupEventListener(IPickupEvent* listener)
 {
-    _pickupEventListeners.erase(
-        std::remove(
-            _pickupEventListeners.begin(),
-            _pickupEventListeners.end(),
-            listener),
-        _pickupEventListeners.end());
+    _pickupManager.RemovePickupEventListener(listener);
 }
 
 void ZoneEngine::AddZoneEventListener(
@@ -1271,42 +951,6 @@ void ZoneEngine::RemoveZoneEventListener(
             _zoneEventListeners.end(),
             listener),
         _zoneEventListeners.end());
-}
-
-void ZoneEngine::NotifyPickupActivated(
-    uint32_t pickupId)
-{
-    if(_callbacksEnabled)
-    {
-        Serial.println("Pickup activated event");
-        for (IPickupEvent* listener :
-            _pickupEventListeners)
-        {
-            if (listener != nullptr)
-            {
-                listener->PickupActivated(
-                    pickupId);
-            }
-        }
-    }        
-}
-
-void ZoneEngine::NotifyPickupDeactivated(
-    uint32_t pickupId)
-{
-    if(_callbacksEnabled)
-    {
-        Serial.println("Pickup deactivated event");
-        for (IPickupEvent* listener :
-            _pickupEventListeners)
-        {
-            if (listener != nullptr)
-            {
-                listener->PickupDeactivated(
-                    pickupId);
-            }
-        }
-    }        
 }
 
 void ZoneEngine::NotifyZoneMoveImminent(
@@ -1411,6 +1055,7 @@ void ZoneEngine::Reset()
     _transitionPacer.PacerReset();
 
     _activeObjects.clear();
+    _pickupManager.Reset();
 }
 
 
@@ -1456,4 +1101,5 @@ bool ZoneEngine::InZone(
 void ZoneEngine::EnableCallbacks(bool enableCallbacks)
 {
     _callbacksEnabled = enableCallbacks;
+    _pickupManager.EnableCallbacks(enableCallbacks);
 }
