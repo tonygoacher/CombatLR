@@ -173,56 +173,35 @@ namespace
         if (candidates.empty())
             return;
 
+        // Retain every candidate. The allocated flag preserves the
+        // existing random subset for non-Meshtastic games.
+        for (auto& entry : zone.pickups)
+            if (entry.second.type == type)
+                entry.second.allocated = false;
+
         const size_t selectionCount =
             CalculateSelectionCount(candidates.size(), allocationPercentage);
 
         if (selectionCount == 0)
+            return;
+
+        if (selectionCount >= candidates.size())
         {
-            // A configured 0% means no candidates of this type are retained.
-            for (auto it = zone.pickups.begin(); it != zone.pickups.end();)
-            {
-                if (it->second.type == type)
-                    it = zone.pickups.erase(it);
-                else
-                    ++it;
-            }
+            for (auto& entry : zone.pickups)
+                if (entry.second.type == type)
+                    entry.second.allocated = true;
             return;
         }
 
-        if (selectionCount >= candidates.size())
-            return;
-
         const std::vector<size_t> selectedIndices =
-            SelectEvenlyDistributed(
-                candidates,
-                selectionCount);
-
-        std::vector<uint32_t> selectedIds;
-        Serial.printf("Selected indececs %d\n", selectedIndices.size());
-        selectedIds.reserve(selectedIndices.size());
+            SelectEvenlyDistributed(candidates, selectionCount);
 
         for (size_t index : selectedIndices)
-            selectedIds.push_back(candidates[index].id);
-
-        for (auto it = zone.pickups.begin();
-             it != zone.pickups.end();)
         {
-            if (it->second.type == type)
-            {
-                const bool keep =
-                    std::find(
-                        selectedIds.begin(),
-                        selectedIds.end(),
-                        it->second.id) != selectedIds.end();
-
-                if (!keep)
-                {
-                    it = zone.pickups.erase(it);
-                    continue;
-                }
-            }
-
-            ++it;
+            auto selected = zone.pickups.find(
+                static_cast<int>(candidates[index].id));
+            if (selected != zone.pickups.end())
+                selected->second.allocated = true;
         }
     }
 
@@ -322,13 +301,16 @@ namespace
 
     void AssignAutoPickupTypes(
         Zone& zone,
-        const PickupDistribution& distribution)
+        const PickupDistribution& distribution,
+        bool allocated,
+        bool shuffle)
     {
         std::vector<int> autoIds;
 
         for (const auto& entry : zone.pickups)
         {
-            if (entry.second.type == Auto)
+            if (entry.second.type == Auto &&
+                entry.second.allocated == allocated)
                 autoIds.push_back(entry.first);
         }
 
@@ -346,15 +328,18 @@ namespace
             ammoCount,
             weaponCount);
 
-        // Shuffle the selected Auto pickups before assigning their
-        // exact type counts, so the resulting types are pseudo-randomly
-        // distributed amongst the selected locations.
-        for (size_t i = autoIds.size(); i > 1; --i)
+        // Keep the legacy random assignment for allocated pickups.
+        // Assign unallocated candidates in ID order so they do not consume
+        // random values and alter subsequent zones' allocation.
+        if (shuffle)
         {
-            const size_t j =
-                static_cast<size_t>(random(i));
+            for (size_t i = autoIds.size(); i > 1; --i)
+            {
+                const size_t j =
+                    static_cast<size_t>(random(i));
 
-            std::swap(autoIds[i - 1], autoIds[j]);
+                std::swap(autoIds[i - 1], autoIds[j]);
+            }
         }
 
         size_t index = 0;
@@ -401,7 +386,8 @@ namespace
          * Convert the selected Auto pickups to their actual types.
          * Their spawn time remains zero.
          */
-        AssignAutoPickupTypes(zone, distribution);
+        AssignAutoPickupTypes(zone, distribution, true, true);
+        AssignAutoPickupTypes(zone, distribution, false, false);
     }
 }
 
