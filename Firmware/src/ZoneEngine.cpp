@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cmath>
 
-#include "graphics/AddWidgetCommand.h"
 #include "graphics/AddZoneCommand.h"
 #include "graphics/RemoveWidgetCommand.h"
 #include "graphics/SetWidgetColourCommand.h"
@@ -715,29 +714,6 @@ bool ZoneEngine::IsZoneActive(
     const uint32_t expiry =
         zone.startTime +
         zone.lifespanSeconds;
-
-    return gameTimeSeconds < expiry;
-}
-
-bool ZoneEngine::IsPickupActive(
-    const Pickup& pickup,
-    uint32_t gameTimeSeconds) const
-{
-    if (gameTimeSeconds <
-        pickup.spawnTimeSeconds)
-    {
-        return false;
-    }
-
-    if (pickup.lifespanSeconds ==
-        NO_LIFESPAN)
-    {
-        return true;
-    }
-
-    const uint32_t expiry =
-        pickup.spawnTimeSeconds +
-        pickup.lifespanSeconds;
 
     return gameTimeSeconds < expiry;
 }
