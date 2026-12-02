@@ -146,16 +146,6 @@ void PickupManager::ActivatePickup(
     const Zone& zone,
     const Pickup& pickup)
 {
-    const char* filename = nullptr;
-
-    switch (pickup.type)
-    {
-        case PickupTypes::Health: filename = "/health.bmp"; break;
-        case PickupTypes::Ammo: filename = "/reload.bmp"; break;
-        case PickupTypes::WeaponBonus: filename = "/weapon.bmp"; break;
-        default: return;
-    }
-
     ActivePickup active{};
     active.id = pickup.id;
     active.zoneId = zone.id;
@@ -166,9 +156,6 @@ void PickupManager::ActivatePickup(
     active.zone = &zone;
     active.pickup = &pickup;
     _activePickups.push_back(active);
-
-    if (_hasPlayerPosition)
-        UpdateWidgetVisibility();
 
     NotifyPickupActivated(pickup.id);
 }
