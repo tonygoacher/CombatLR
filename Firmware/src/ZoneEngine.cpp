@@ -875,12 +875,10 @@ ZoneEngine::FindActiveObject(
 
 bool ZoneEngine::GetPickupsWithin(
     const GameCoordinate& playerPosition,
-    float radiusMetres,
     std::vector<PickupInfo>& results) const
 {
     return _pickupManager.GetPickupsWithin(
         playerPosition,
-        radiusMetres,
         results);
 }
 
