@@ -44,6 +44,7 @@ void PickupManager::Update(
                     gameTimeSeconds - zone.startTime;
 
                 if ((!_gamePlan.GetShowAllPickups() && !pickup.allocated) ||
+                    (!_gameActive && pickup.spawnTimeSeconds > 0) ||
                     !IsPickupActive(pickup, zoneTimeSeconds) ||
                     FindActivePickup(pickup.id) != nullptr)
                 {
@@ -118,6 +119,12 @@ void PickupManager::SetPlayerPosition(const GameCoordinate& playerPosition)
 {
     _playerPosition = playerPosition;
     _hasPlayerPosition = true;
+    UpdateWidgetVisibility();
+}
+
+void PickupManager::SetGameActive(bool active)
+{
+    _gameActive = active;
     UpdateWidgetVisibility();
 }
 
@@ -199,7 +206,9 @@ void PickupManager::UpdateWidgetVisibility()
             withinRange = east * east + north * north <= radiusSquared;
         }
 
-        const bool shouldBeVisible = hasSpawnTime || withinRange;
+        const bool shouldBeVisible =
+            (hasSpawnTime && _gameActive) ||
+            (!hasSpawnTime && withinRange);
 
         if (shouldBeVisible && !pickup.widgetVisible)
             pickup.widgetVisible = AddPickupWidget(pickup);
@@ -314,6 +323,9 @@ bool PickupManager::GetPickupsWithin(
 
 bool PickupManager::ClaimPickup(uint32_t pickupId)
 {
+    if (!_gameActive)
+        return false;
+
     Serial.printf("Claiming pickup ID %d\n", static_cast<uint16_t>(pickupId));
 
     ActivePickup* item = FindActivePickup(pickupId);
