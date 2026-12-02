@@ -8,7 +8,6 @@
 namespace
 {
     constexpr uint32_t NO_LIFESPAN = 0;
-    constexpr float PICKUP_WIDGET_VISIBILITY_RADIUS_METRES = 30.0f;
 }
 
 PickupManager::PickupManager(
