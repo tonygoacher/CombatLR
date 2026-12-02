@@ -140,48 +140,6 @@ namespace
     muzzleLED.Run();
     hitLED.Run();
     stateMachine.Run();
-    return;
-   
-    if(navigation.Update())
-    {
-        
-        data = navigation.GetData();
-
-        /*
-        * Convert the known C GPS position into the local
-        * GameCoordinate system.
-        */
-        const GameCoordinate playerPosition =
-            geoReference.ToGameCoordinate(
-                data.latitude,
-                data.longitude);
-                    
-               
-        displayManager.Send(
-            std::unique_ptr<IDisplayCommand>(
-                new PlayerPositionCommand(
-                    playerPosition)));
-
-        displayManager.Send(
-            std::unique_ptr<IDisplayCommand>(
-                new TurnMapToHeadingCommand(
-                    data.heading)));
-
-
-        std::vector<ZoneEngine::PickupInfo> pickups;
-       if(zoneEngine.GetPickupsWithin(playerPosition, pickups))
-       {
-            for(int i = 0 ; i < pickups.size() ; i++)
-            {
-                Serial.printf("PickId: %d PickType :%d\n",pickups[i].id, pickups[i].type);
-            }
-       }
-                
-    }       
-    
-
-    zoneEngine.Update(systemTime.GetSeconds());
-
 }
 
 void SystemBegin()

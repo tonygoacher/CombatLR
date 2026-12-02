@@ -208,7 +208,6 @@ void GameRunningState::CheckPickups()
 
     if(_stateData.zoneEngine.GetPickupsWithin(_player.Position(), nearbyPickups))
     {
-        Serial.printf("Nearby %d\n", nearbyPickups.size());
         for( auto item : nearbyPickups)
         {
             Serial.printf("Pickup type %d ID:%d \n", item.type, item.id);

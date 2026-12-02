@@ -398,8 +398,6 @@ bool MapReference::GetSourcePixelFromGameCoordinate(
           DEG_TO_RAD_VALUE *
           LatitudeScale(_homeLatitude)));
 
-    Serial.printf("  Game -> GPS: %.8f, %.8f\n",
-                  latitude, longitude);
 
     // Now use exactly the same local geographic coordinate system as
     // MapBuilder: metres east/north relative to calibration point A.
