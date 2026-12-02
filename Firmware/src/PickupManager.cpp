@@ -210,14 +210,11 @@ const PickupManager::ActivePickup* PickupManager::FindActivePickup(uint32_t pick
 
 bool PickupManager::GetPickupsWithin(
     const GameCoordinate& playerPosition,
-    float radiusMetres,
     std::vector<PickupInfo>& results) const
 {
     results.clear();
 
-    // Preserve the existing interaction radius from gameplan.json.
-    (void)radiusMetres;
-    radiusMetres = _gamePlan.GetPickupRadius();
+    const float radiusMetres = _gamePlan.GetPickupRadius();
 
     if (radiusMetres < 0.0f)
         return false;
