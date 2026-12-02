@@ -27,6 +27,7 @@ public:
     const std::vector<Zone>& GetZones() const;
     const int GetGameDelayTime() const;
     float GetPickupRadius() const;
+    float GetShowPickupsWithin() const;
     bool GetShowAllPickups() const { return _showAllPickups; }
 
     static constexpr int ZoneWidgetIdBase = 0xE000; // This should be below the GUI widget IDs so they are always on top
@@ -36,6 +37,7 @@ private:
     int _version = 0;
     int _gameDelayTime = 600;   // Default of 5 mins
     float _pickupRadius = 2.0f;
+    float _showPickupsWithin = 30.0f;
     bool _showAllPickups = true;
 
     double _homeLatitude = 0.0;
