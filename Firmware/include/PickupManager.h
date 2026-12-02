@@ -63,7 +63,7 @@ private:
     GameCoordinate _playerPosition{};
 
     bool IsZoneActive(const Zone& zone, uint32_t gameTimeSeconds) const;
-    bool IsPickupActive(const Pickup& pickup, uint32_t gameTimeSeconds) const;
+    bool IsPickupActive(const Pickup& pickup, uint32_t zoneTimeSeconds) const;
     void ActivatePickup(const Zone& zone, const Pickup& pickup);
     void UpdateWidgetVisibility();
     bool AddPickupWidget(const ActivePickup& pickup);
