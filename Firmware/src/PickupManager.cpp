@@ -40,8 +40,11 @@ void PickupManager::Update(
 
                 // The GamePlan retains every candidate. In the legacy
                 // non-Meshtastic mode only the allocated subset is active.
+                const uint32_t zoneTimeSeconds =
+                    gameTimeSeconds - zone.startTime;
+
                 if ((!_gamePlan.GetShowAllPickups() && !pickup.allocated) ||
-                    !IsPickupActive(pickup, gameTimeSeconds) ||
+                    !IsPickupActive(pickup, zoneTimeSeconds) ||
                     FindActivePickup(pickup.id) != nullptr)
                 {
                     continue;
@@ -59,7 +62,9 @@ void PickupManager::Update(
 
         if (active.zone == nullptr || active.pickup == nullptr ||
             !IsZoneActive(*active.zone, gameTimeSeconds) ||
-            !IsPickupActive(*active.pickup, gameTimeSeconds))
+            !IsPickupActive(
+                *active.pickup,
+                gameTimeSeconds - active.zone->startTime))
         {
             const uint32_t id = active.id;
             DeactivatePickup(id);
@@ -131,15 +136,20 @@ bool PickupManager::IsZoneActive(
 
 bool PickupManager::IsPickupActive(
     const Pickup& pickup,
-    uint32_t gameTimeSeconds) const
+    uint32_t zoneTimeSeconds) const
 {
-    if (gameTimeSeconds < pickup.spawnTimeSeconds)
+    // Spawn time is relative to the start of the containing zone.
+    if (zoneTimeSeconds < pickup.spawnTimeSeconds)
         return false;
 
+    // A zero lifespan means the pickup remains available until claimed
+    // or the zone itself ends.
     if (pickup.lifespanSeconds == NO_LIFESPAN)
         return true;
 
-    return gameTimeSeconds < pickup.spawnTimeSeconds + pickup.lifespanSeconds;
+    // Keep it active through the final lifespan second; expire only once
+    // zone time has moved beyond spawn time + lifespan.
+    return zoneTimeSeconds - pickup.spawnTimeSeconds <= pickup.lifespanSeconds;
 }
 
 void PickupManager::ActivatePickup(
@@ -175,11 +185,11 @@ void PickupManager::UpdateWidgetVisibility()
             continue;
         }
 
-        // A pickup with a configured lifespan (span time) is a timed
-        // pickup and remains visible for its entire active lifespan.
-        const bool hasSpanTime =
+        // A pickup with a scheduled spawn time is shared by all players:
+        // once activated, it is always shown regardless of player distance.
+        const bool hasSpawnTime =
             pickup.pickup != nullptr &&
-            pickup.pickup->lifespanSeconds != NO_LIFESPAN;
+            pickup.pickup->spawnTimeSeconds > 0;
 
         bool withinRange = false;
         if (_hasPlayerPosition)
@@ -189,7 +199,7 @@ void PickupManager::UpdateWidgetVisibility()
             withinRange = east * east + north * north <= radiusSquared;
         }
 
-        const bool shouldBeVisible = hasSpanTime || withinRange;
+        const bool shouldBeVisible = hasSpawnTime || withinRange;
 
         if (shouldBeVisible && !pickup.widgetVisible)
             pickup.widgetVisible = AddPickupWidget(pickup);
