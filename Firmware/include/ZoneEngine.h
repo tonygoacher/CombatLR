@@ -25,6 +25,8 @@ public:
     void Update(
         uint32_t gameTimeSeconds);
 
+    void SetPlayerPosition(const GameCoordinate& playerPosition);
+
     bool InZone(
         const GameCoordinate& position) const;
 
