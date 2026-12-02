@@ -52,8 +52,6 @@ void PickupManager::Update(
         }
     }
 
-    UpdateWidgetVisibility();
-
     // Expiry is independent of whether new pickups may be activated.
     for (int i = static_cast<int>(_activePickups.size()) - 1; i >= 0; --i)
     {
@@ -67,6 +65,8 @@ void PickupManager::Update(
             DeactivatePickup(id);
         }
     }
+
+    UpdateWidgetVisibility();
 }
 
 void PickupManager::RemoveZone(uint32_t zoneId)
@@ -163,9 +163,6 @@ void PickupManager::ActivatePickup(
 
 void PickupManager::UpdateWidgetVisibility()
 {
-    if (!_hasPlayerPosition)
-        return;
-
     const float radiusSquared =
         PICKUP_WIDGET_VISIBILITY_RADIUS_METRES *
         PICKUP_WIDGET_VISIBILITY_RADIUS_METRES;
@@ -178,13 +175,25 @@ void PickupManager::UpdateWidgetVisibility()
             continue;
         }
 
-        const float east = static_cast<float>(pickup.position.east - _playerPosition.east);
-        const float north = static_cast<float>(pickup.position.north - _playerPosition.north);
-        const bool withinRange = east * east + north * north <= radiusSquared;
+        // A pickup with a configured lifespan (span time) is a timed
+        // pickup and remains visible for its entire active lifespan.
+        const bool hasSpanTime =
+            pickup.pickup != nullptr &&
+            pickup.pickup->lifespanSeconds != NO_LIFESPAN;
 
-        if (withinRange && !pickup.widgetVisible)
+        bool withinRange = false;
+        if (_hasPlayerPosition)
+        {
+            const float east = static_cast<float>(pickup.position.east - _playerPosition.east);
+            const float north = static_cast<float>(pickup.position.north - _playerPosition.north);
+            withinRange = east * east + north * north <= radiusSquared;
+        }
+
+        const bool shouldBeVisible = hasSpanTime || withinRange;
+
+        if (shouldBeVisible && !pickup.widgetVisible)
             pickup.widgetVisible = AddPickupWidget(pickup);
-        else if (!withinRange && pickup.widgetVisible)
+        else if (!shouldBeVisible && pickup.widgetVisible)
             RemovePickupWidget(pickup);
     }
 }
