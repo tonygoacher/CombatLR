@@ -399,6 +399,7 @@ bool GamePlan::Load(const char* filename)
     _projectName = "Untitled";
     _gameDelayTime = 600;
     _pickupRadius = 2.0f;
+    _showAllPickups = true;
     _homeLatitude = 0.0;
     _homeLongitude = 0.0;
     _valid = false;
@@ -511,6 +512,17 @@ bool GamePlan::Load(const char* filename)
         home["longitude"].as<double>();
 
         
+    if (!document["showAllPickups"].isNull())
+    {
+        if (!document["showAllPickups"].is<bool>())
+        {
+            _error = "Invalid showAllPickups; expected a boolean";
+            Serial.println("GamePlan: invalid showAllPickups");
+            return false;
+        }
+        _showAllPickups = document["showAllPickups"].as<bool>();
+    }
+
     if (!document["gameDelayTime"].isNull())
     {
         if (!document["gameDelayTime"].is<int>() || document["gameDelayTime"].as<int>() < 0)
