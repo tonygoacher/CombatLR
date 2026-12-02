@@ -18,6 +18,11 @@ public class GamePlan
     [JsonPropertyName("pickupRadius")]
     public float PickupRadius { get; set; } = 2.0f;
 
+    // Zero displays the randomly allocated selection; positive values
+    // display all pickups within this distance of the player.
+    [JsonPropertyName("showPickupsWithin")]
+    public float ShowPickupsWithin { get; set; } = 0.0f;
+
     public List<ZonePickupPercentage> ZonePercentages { get; set; } = new()
     {
         new ZonePickupPercentage { Zone = 0, AllocationPercentage = 40, HealthPercentage = 40, AmmoPercentage = 40, WeaponPercentage = 20 }
