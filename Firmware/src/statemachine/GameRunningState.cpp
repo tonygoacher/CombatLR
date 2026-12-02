@@ -91,7 +91,8 @@ uint16_t GameRunningState::Run()
                 data.latitude,
                 data.longitude);
          
-        _player.SetPosition(playerPosition);    
+        _player.SetPosition(playerPosition);
+        _stateData.zoneEngine.SetPlayerPosition(playerPosition);    
         
                
         _stateData.displayManager.Send(
