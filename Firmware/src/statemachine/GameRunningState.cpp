@@ -149,6 +149,7 @@ uint16_t GameRunningState::Run()
 void GameRunningState::Entry()
 {
 
+    _stateData.zoneEngine.SetGameActive(true);
     _weaponManager.Init();
 
     _player.InitHealth();
