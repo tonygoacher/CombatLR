@@ -399,7 +399,7 @@ bool GamePlan::Load(const char* filename)
     _projectName = "Untitled";
     _gameDelayTime = 600;
     _pickupRadius = 2.0f;
-    _showPickupsWithin = 30.0f;
+    _showPickupsWithin = 0.0f;
     _showAllPickups = true;
     _homeLatitude = 0.0;
     _homeLongitude = 0.0;
