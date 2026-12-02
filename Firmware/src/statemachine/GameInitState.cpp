@@ -45,6 +45,7 @@ void GameInitState::SetCountdown()
 void GameInitState::Entry()
 {
     Serial.println("GameInitState::Entry");
+    _services.zoneEngine.SetGameActive(false);
     _services.displayManager.Send(
     std::unique_ptr<IDisplayCommand>(
         new DisplayBackgroundCommand(
@@ -131,6 +132,8 @@ uint16_t GameInitState::Run()
             _services.geoReference.ToGameCoordinate(
                 data.latitude,
                 data.longitude);
+
+        _services.zoneEngine.SetPlayerPosition(_playerPosition);
              
         
                
