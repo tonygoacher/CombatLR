@@ -537,10 +537,10 @@ bool GamePlan::Load(const char* filename)
     if (!document["pickupRadius"].isNull())
     {
         if (!IsFiniteNumber(document["pickupRadius"]) ||
-            document["pickupRadius"].as<double>() <= 0.0 ||
+            document["pickupRadius"].as<double>() < 0.0 ||
             document["pickupRadius"].as<double>() > 1000.0)
         {
-            _error = "Invalid pickupRadius; expected a number greater than 0 and no greater than 1000 metres";
+            _error = "Invalid pickupRadius; expected a number from 0 to 1000 metres";
             Serial.println("Defaulting to 2m");
             _pickupRadius = 2.0f;
         }
