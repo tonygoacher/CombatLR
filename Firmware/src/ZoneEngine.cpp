@@ -62,6 +62,11 @@ void ZoneEngine::Update(
     }
 }
 
+void ZoneEngine::SetPlayerPosition(const GameCoordinate& playerPosition)
+{
+    _pickupManager.SetPlayerPosition(playerPosition);
+}
+
 void ZoneEngine::UpdateZones(
     uint32_t gameTimeSeconds)
 {
