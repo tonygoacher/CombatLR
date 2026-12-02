@@ -30,6 +30,7 @@ public:
     void RemoveZone(uint32_t zoneId);
     void Reset();
     void SetPlayerPosition(const GameCoordinate& playerPosition);
+    void SetGameActive(bool active);
 
     bool GetPickupsWithin(
         const GameCoordinate& playerPosition,
@@ -59,6 +60,7 @@ private:
     std::vector<ActivePickup> _activePickups;
     std::deque<IPickupEvent*> _listeners;
     bool _callbacksEnabled = true;
+    bool _gameActive = true;
     bool _hasPlayerPosition = false;
     GameCoordinate _playerPosition{};
 
