@@ -399,6 +399,7 @@ bool GamePlan::Load(const char* filename)
     _projectName = "Untitled";
     _gameDelayTime = 600;
     _pickupRadius = 2.0f;
+    _showPickupsWithin = 30.0f;
     _showAllPickups = true;
     _homeLatitude = 0.0;
     _homeLongitude = 0.0;
@@ -537,10 +538,10 @@ bool GamePlan::Load(const char* filename)
     if (!document["pickupRadius"].isNull())
     {
         if (!IsFiniteNumber(document["pickupRadius"]) ||
-            document["pickupRadius"].as<double>() < 0.0 ||
+            document["pickupRadius"].as<double>() <= 0.0 ||
             document["pickupRadius"].as<double>() > 1000.0)
         {
-            _error = "Invalid pickupRadius; expected a number from 0 to 1000 metres";
+            _error = "Invalid pickupRadius; expected a number greater than 0 and no greater than 1000 metres";
             Serial.println("Defaulting to 2m");
             _pickupRadius = 2.0f;
         }
@@ -552,6 +553,19 @@ bool GamePlan::Load(const char* filename)
     else
     {
         _pickupRadius = 2.0f;
+    }
+
+    if (!document["showPickupsWithin"].isNull())
+    {
+        if (!IsFiniteNumber(document["showPickupsWithin"]) ||
+            document["showPickupsWithin"].as<double>() < 0.0 ||
+            document["showPickupsWithin"].as<double>() > 1000.0)
+        {
+            _error = "Invalid showPickupsWithin; expected a number from 0 to 1000 metres";
+            Serial.println("GamePlan: invalid showPickupsWithin");
+            return false;
+        }
+        _showPickupsWithin = document["showPickupsWithin"].as<float>();
     }
 
     std::vector<ZonePickupDistribution> pickupDistributions;
@@ -841,4 +855,9 @@ const int GamePlan::GetGameDelayTime() const
 float GamePlan::GetPickupRadius() const
 {
     return _pickupRadius;
+}
+
+float GamePlan::GetShowPickupsWithin() const
+{
+    return _showPickupsWithin;
 }
