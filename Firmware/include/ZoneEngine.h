@@ -32,7 +32,6 @@ public:
 
     bool GetPickupsWithin(
         const GameCoordinate& playerPosition,
-        float radiusMetres,
         std::vector<PickupInfo>& results) const;
 
     bool ClaimPickup(
