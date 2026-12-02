@@ -43,7 +43,13 @@ void PickupManager::Update(
                 const uint32_t zoneTimeSeconds =
                     gameTimeSeconds - zone.startTime;
 
-                if ((!_gamePlan.GetShowAllPickups() && !pickup.allocated) ||
+                // A zero pickup radius uses the preselected random subset.
+                // A positive radius activates every candidate; visibility is
+                // then determined by the player's distance from each pickup.
+                const bool useRandomSelection =
+                    _gamePlan.GetPickupRadius() == 0.0f;
+
+                if ((useRandomSelection && !pickup.allocated) ||
                     (!_gameActive && pickup.spawnTimeSeconds > 0) ||
                     !IsPickupActive(pickup, zoneTimeSeconds) ||
                     FindActivePickup(pickup.id) != nullptr)
@@ -180,9 +186,9 @@ void PickupManager::ActivatePickup(
 
 void PickupManager::UpdateWidgetVisibility()
 {
-    const float radiusSquared =
-        PICKUP_WIDGET_VISIBILITY_RADIUS_METRES *
-        PICKUP_WIDGET_VISIBILITY_RADIUS_METRES;
+    const float radiusMetres = _gamePlan.GetPickupRadius();
+    const float radiusSquared = radiusMetres * radiusMetres;
+    const bool useRandomSelection = radiusMetres == 0.0f;
 
     for (ActivePickup& pickup : _activePickups)
     {
@@ -206,9 +212,13 @@ void PickupManager::UpdateWidgetVisibility()
             withinRange = east * east + north * north <= radiusSquared;
         }
 
+        const bool isAllocated =
+            pickup.pickup != nullptr && pickup.pickup->allocated;
+
         const bool shouldBeVisible =
             (hasSpawnTime && _gameActive) ||
-            (!hasSpawnTime && withinRange);
+            (!hasSpawnTime &&
+                (useRandomSelection ? isAllocated : withinRange));
 
         if (shouldBeVisible && !pickup.widgetVisible)
             pickup.widgetVisible = AddPickupWidget(pickup);
