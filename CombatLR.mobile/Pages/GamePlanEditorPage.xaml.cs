@@ -131,7 +131,8 @@ namespace CombatLR.mobile.Pages
             {
                 GamePlan = _gamePlan,
                 GameDelayTime = GameDelayTimeEntry.Text,
-                PickupRadius = PickupRadiusEntry.Text
+                PickupRadius = PickupRadiusEntry.Text,
+                ShowPickupsWithin = ShowPickupsWithinEntry.Text
             });
         }
 
@@ -303,6 +304,7 @@ namespace CombatLR.mobile.Pages
                 PickupAllocationButton.IsEnabled = true;
                 GameDelayTimeEntry.Text = _gamePlan.GameDelayTime.ToString();
                 PickupRadiusEntry.Text = _gamePlan.PickupRadius.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+                ShowPickupsWithinEntry.Text = _gamePlan.ShowPickupsWithin.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
                 MapInfoLabel.Text =
                     $"PROJECT: {_selectedGamePlan.ProjectName}\n" +
@@ -359,6 +361,8 @@ namespace CombatLR.mobile.Pages
                 _currentZoneIndex = -1;
                 _currentPickupIndex = -1;
                 GameDelayTimeEntry.Text = _gamePlan.GameDelayTime.ToString();
+                PickupRadiusEntry.Text = _gamePlan.PickupRadius.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+                ShowPickupsWithinEntry.Text = _gamePlan.ShowPickupsWithin.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
                 UpdateHomeMarker();
                 UpdateGameObjectControls();
@@ -421,8 +425,25 @@ namespace CombatLR.mobile.Pages
                     return;
                 }
 
+                if (!float.TryParse(
+                        ShowPickupsWithinEntry.Text,
+                        System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture,
+                        out var showPickupsWithin) ||
+                    !float.IsFinite(showPickupsWithin) ||
+                    showPickupsWithin < 0.0f ||
+                    showPickupsWithin > 1000.0f)
+                {
+                    await DisplayAlert(
+                        "Save Game Plan",
+                        "Show Pickups Within must be a number from 0 to 1000 metres.",
+                        "OK");
+                    return;
+                }
+
                 _gamePlan.GameDelayTime = gameDelayTime;
                 _gamePlan.PickupRadius = pickupRadius;
+                _gamePlan.ShowPickupsWithin = showPickupsWithin;
                 _gamePlan.ProjectName = _selectedGamePlan.ProjectName ?? string.Empty;
 
                 await _selectedGamePlan.SaveGamePlanAsync();
