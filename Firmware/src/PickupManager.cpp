@@ -8,6 +8,7 @@
 namespace
 {
     constexpr uint32_t NO_LIFESPAN = 0;
+    constexpr float PICKUP_WIDGET_VISIBILITY_RADIUS_METRES = 30.0f;
 }
 
 PickupManager::PickupManager(
@@ -51,6 +52,8 @@ void PickupManager::Update(
         }
     }
 
+    UpdateWidgetVisibility();
+
     // Expiry is independent of whether new pickups may be activated.
     for (int i = static_cast<int>(_activePickups.size()) - 1; i >= 0; --i)
     {
@@ -81,12 +84,9 @@ void PickupManager::RemoveZone(uint32_t zoneId)
         const uint32_t pickupId = entry.second.id;
         ActivePickup* active = FindActivePickup(pickupId);
 
-        _displayManager.Send(
-            std::unique_ptr<IDisplayCommand>(
-                new RemoveWidgetCommand(pickupId)));
-
         if (active != nullptr)
         {
+            RemovePickupWidget(*active);
             _activePickups.erase(
                 std::remove_if(
                     _activePickups.begin(),
@@ -102,7 +102,18 @@ void PickupManager::RemoveZone(uint32_t zoneId)
 
 void PickupManager::Reset()
 {
+    for (ActivePickup& pickup : _activePickups)
+        RemovePickupWidget(pickup);
+
     _activePickups.clear();
+    _hasPlayerPosition = false;
+}
+
+void PickupManager::SetPlayerPosition(const GameCoordinate& playerPosition)
+{
+    _playerPosition = playerPosition;
+    _hasPlayerPosition = true;
+    UpdateWidgetVisibility();
 }
 
 bool PickupManager::IsZoneActive(
@@ -145,29 +156,83 @@ void PickupManager::ActivatePickup(
         default: return;
     }
 
-    if (!_displayManager.Send(
-            std::unique_ptr<IDisplayCommand>(
-                new AddWidgetCommand(
-                    pickup.id,
-                    WidgetType::Pickup,
-                    pickup.GetPosition(),
-                    filename,
-                    pickup.type))))
-    {
-        return;
-    }
-
     ActivePickup active{};
     active.id = pickup.id;
     active.zoneId = zone.id;
     active.position = pickup.GetPosition();
     active.type = pickup.type;
     active.claimed = false;
+    active.widgetVisible = false;
     active.zone = &zone;
     active.pickup = &pickup;
     _activePickups.push_back(active);
 
+    if (_hasPlayerPosition)
+        UpdateWidgetVisibility();
+
     NotifyPickupActivated(pickup.id);
+}
+
+
+void PickupManager::UpdateWidgetVisibility()
+{
+    if (!_hasPlayerPosition)
+        return;
+
+    const float radiusSquared =
+        PICKUP_WIDGET_VISIBILITY_RADIUS_METRES *
+        PICKUP_WIDGET_VISIBILITY_RADIUS_METRES;
+
+    for (ActivePickup& pickup : _activePickups)
+    {
+        if (pickup.claimed)
+        {
+            RemovePickupWidget(pickup);
+            continue;
+        }
+
+        const float east = static_cast<float>(pickup.position.east - _playerPosition.east);
+        const float north = static_cast<float>(pickup.position.north - _playerPosition.north);
+        const bool withinRange = east * east + north * north <= radiusSquared;
+
+        if (withinRange && !pickup.widgetVisible)
+            pickup.widgetVisible = AddPickupWidget(pickup);
+        else if (!withinRange && pickup.widgetVisible)
+            RemovePickupWidget(pickup);
+    }
+}
+
+bool PickupManager::AddPickupWidget(const ActivePickup& pickup)
+{
+    const char* filename = nullptr;
+
+    switch (pickup.type)
+    {
+        case PickupTypes::Health: filename = "/health.bmp"; break;
+        case PickupTypes::Ammo: filename = "/reload.bmp"; break;
+        case PickupTypes::WeaponBonus: filename = "/weapon.bmp"; break;
+        default: return false;
+    }
+
+    return _displayManager.Send(
+        std::unique_ptr<IDisplayCommand>(
+            new AddWidgetCommand(
+                pickup.id,
+                WidgetType::Pickup,
+                pickup.position,
+                filename,
+                pickup.type)));
+}
+
+void PickupManager::RemovePickupWidget(ActivePickup& pickup)
+{
+    if (!pickup.widgetVisible)
+        return;
+
+    _displayManager.Send(
+        std::unique_ptr<IDisplayCommand>(
+            new RemoveWidgetCommand(pickup.id)));
+    pickup.widgetVisible = false;
 }
 
 void PickupManager::DeactivatePickup(uint32_t pickupId)
@@ -175,9 +240,9 @@ void PickupManager::DeactivatePickup(uint32_t pickupId)
     if (FindActivePickup(pickupId) == nullptr)
         return;
 
-    _displayManager.Send(
-        std::unique_ptr<IDisplayCommand>(
-            new RemoveWidgetCommand(pickupId)));
+    ActivePickup* active = FindActivePickup(pickupId);
+    if (active != nullptr)
+        RemovePickupWidget(*active);
 
     NotifyPickupDeactivated(pickupId);
 
@@ -250,9 +315,7 @@ bool PickupManager::ClaimPickup(uint32_t pickupId)
         return false;
 
     item->claimed = true;
-    _displayManager.Send(
-        std::unique_ptr<IDisplayCommand>(
-            new RemoveWidgetCommand(pickupId)));
+    RemovePickupWidget(*item);
 
     Serial.println("Claimed");
     return true;
