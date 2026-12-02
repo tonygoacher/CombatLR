@@ -39,7 +39,7 @@ void PickupManager::Update(
 
                 // The GamePlan retains every candidate. In the legacy
                 // non-Meshtastic mode only the allocated subset is active.
-                if (!pickup.allocated ||
+                if ((!_gamePlan.GetShowAllPickups() && !pickup.allocated) ||
                     !IsPickupActive(pickup, gameTimeSeconds) ||
                     FindActivePickup(pickup.id) != nullptr)
                 {
