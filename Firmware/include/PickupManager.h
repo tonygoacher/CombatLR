@@ -29,6 +29,7 @@ public:
 
     void RemoveZone(uint32_t zoneId);
     void Reset();
+    void SetPlayerPosition(const GameCoordinate& playerPosition);
 
     bool GetPickupsWithin(
         const GameCoordinate& playerPosition,
@@ -48,6 +49,7 @@ private:
         GameCoordinate position;
         PickupTypes type;
         bool claimed;
+        bool widgetVisible;
         const Zone* zone;
         const Pickup* pickup;
     };
@@ -57,10 +59,15 @@ private:
     std::vector<ActivePickup> _activePickups;
     std::deque<IPickupEvent*> _listeners;
     bool _callbacksEnabled = true;
+    bool _hasPlayerPosition = false;
+    GameCoordinate _playerPosition{};
 
     bool IsZoneActive(const Zone& zone, uint32_t gameTimeSeconds) const;
     bool IsPickupActive(const Pickup& pickup, uint32_t gameTimeSeconds) const;
     void ActivatePickup(const Zone& zone, const Pickup& pickup);
+    void UpdateWidgetVisibility();
+    bool AddPickupWidget(const ActivePickup& pickup);
+    void RemovePickupWidget(ActivePickup& pickup);
     void DeactivatePickup(uint32_t pickupId);
     void NotifyPickupActivated(uint32_t pickupId);
     void NotifyPickupDeactivated(uint32_t pickupId);
