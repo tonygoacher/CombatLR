@@ -169,7 +169,7 @@ namespace
 
 
         std::vector<ZoneEngine::PickupInfo> pickups;
-       if(zoneEngine.GetPickupsWithin(playerPosition, 4.0f, pickups))
+       if(zoneEngine.GetPickupsWithin(playerPosition, pickups))
        {
             for(int i = 0 ; i < pickups.size() ; i++)
             {
