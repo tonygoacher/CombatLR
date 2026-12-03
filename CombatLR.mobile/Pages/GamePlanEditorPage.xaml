@@ -222,6 +222,25 @@
                     PlaceholderColor="LightGray"
                     Margin="0" />
 
+                <Label
+                    Text="Show Pickups Within (m)"
+                    TextColor="White"
+                    FontSize="12"
+                    Margin="0,4,0,0" />
+
+                <Entry
+                    x:Name="ShowPickupsWithinEntry"
+                    Text="0"
+                    Keyboard="Numeric"
+                    TextColor="White"
+                    BackgroundColor="#44000000"
+                    FontSize="13"
+                    HeightRequest="34"
+                    HorizontalTextAlignment="Center"
+                    Placeholder="0 = random selection"
+                    PlaceholderColor="LightGray"
+                    Margin="0" />
+
                 <Button
                     x:Name="PickupAllocationButton"
                     Text="Pickup Allocation"

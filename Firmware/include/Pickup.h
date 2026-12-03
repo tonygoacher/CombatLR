@@ -17,6 +17,9 @@ public:
 
     uint32_t id;
 
+    // True when retained by the legacy gameplan pickup allocation.
+    bool allocated = true;
+
     GameCoordinate GetPosition() const
     {
         GameCoordinate g;

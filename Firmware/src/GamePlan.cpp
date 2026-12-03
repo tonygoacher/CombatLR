@@ -173,56 +173,35 @@ namespace
         if (candidates.empty())
             return;
 
+        // Retain every candidate. The allocated flag preserves the
+        // existing random subset for non-Meshtastic games.
+        for (auto& entry : zone.pickups)
+            if (entry.second.type == type)
+                entry.second.allocated = false;
+
         const size_t selectionCount =
             CalculateSelectionCount(candidates.size(), allocationPercentage);
 
         if (selectionCount == 0)
+            return;
+
+        if (selectionCount >= candidates.size())
         {
-            // A configured 0% means no candidates of this type are retained.
-            for (auto it = zone.pickups.begin(); it != zone.pickups.end();)
-            {
-                if (it->second.type == type)
-                    it = zone.pickups.erase(it);
-                else
-                    ++it;
-            }
+            for (auto& entry : zone.pickups)
+                if (entry.second.type == type)
+                    entry.second.allocated = true;
             return;
         }
 
-        if (selectionCount >= candidates.size())
-            return;
-
         const std::vector<size_t> selectedIndices =
-            SelectEvenlyDistributed(
-                candidates,
-                selectionCount);
-
-        std::vector<uint32_t> selectedIds;
-        Serial.printf("Selected indececs %d\n", selectedIndices.size());
-        selectedIds.reserve(selectedIndices.size());
+            SelectEvenlyDistributed(candidates, selectionCount);
 
         for (size_t index : selectedIndices)
-            selectedIds.push_back(candidates[index].id);
-
-        for (auto it = zone.pickups.begin();
-             it != zone.pickups.end();)
         {
-            if (it->second.type == type)
-            {
-                const bool keep =
-                    std::find(
-                        selectedIds.begin(),
-                        selectedIds.end(),
-                        it->second.id) != selectedIds.end();
-
-                if (!keep)
-                {
-                    it = zone.pickups.erase(it);
-                    continue;
-                }
-            }
-
-            ++it;
+            auto selected = zone.pickups.find(
+                static_cast<int>(candidates[index].id));
+            if (selected != zone.pickups.end())
+                selected->second.allocated = true;
         }
     }
 
@@ -322,13 +301,16 @@ namespace
 
     void AssignAutoPickupTypes(
         Zone& zone,
-        const PickupDistribution& distribution)
+        const PickupDistribution& distribution,
+        bool allocated,
+        bool shuffle)
     {
         std::vector<int> autoIds;
 
         for (const auto& entry : zone.pickups)
         {
-            if (entry.second.type == Auto)
+            if (entry.second.type == Auto &&
+                entry.second.allocated == allocated)
                 autoIds.push_back(entry.first);
         }
 
@@ -346,15 +328,18 @@ namespace
             ammoCount,
             weaponCount);
 
-        // Shuffle the selected Auto pickups before assigning their
-        // exact type counts, so the resulting types are pseudo-randomly
-        // distributed amongst the selected locations.
-        for (size_t i = autoIds.size(); i > 1; --i)
+        // Keep the legacy random assignment for allocated pickups.
+        // Assign unallocated candidates in ID order so they do not consume
+        // random values and alter subsequent zones' allocation.
+        if (shuffle)
         {
-            const size_t j =
-                static_cast<size_t>(random(i));
+            for (size_t i = autoIds.size(); i > 1; --i)
+            {
+                const size_t j =
+                    static_cast<size_t>(random(i));
 
-            std::swap(autoIds[i - 1], autoIds[j]);
+                std::swap(autoIds[i - 1], autoIds[j]);
+            }
         }
 
         size_t index = 0;
@@ -401,7 +386,8 @@ namespace
          * Convert the selected Auto pickups to their actual types.
          * Their spawn time remains zero.
          */
-        AssignAutoPickupTypes(zone, distribution);
+        AssignAutoPickupTypes(zone, distribution, true, true);
+        AssignAutoPickupTypes(zone, distribution, false, false);
     }
 }
 
@@ -413,6 +399,8 @@ bool GamePlan::Load(const char* filename)
     _projectName = "Untitled";
     _gameDelayTime = 600;
     _pickupRadius = 2.0f;
+    _showPickupsWithin = 0.0f;
+    _showAllPickups = true;
     _homeLatitude = 0.0;
     _homeLongitude = 0.0;
     _valid = false;
@@ -525,6 +513,17 @@ bool GamePlan::Load(const char* filename)
         home["longitude"].as<double>();
 
         
+    if (!document["showAllPickups"].isNull())
+    {
+        if (!document["showAllPickups"].is<bool>())
+        {
+            _error = "Invalid showAllPickups; expected a boolean";
+            Serial.println("GamePlan: invalid showAllPickups");
+            return false;
+        }
+        _showAllPickups = document["showAllPickups"].as<bool>();
+    }
+
     if (!document["gameDelayTime"].isNull())
     {
         if (!document["gameDelayTime"].is<int>() || document["gameDelayTime"].as<int>() < 0)
@@ -554,6 +553,19 @@ bool GamePlan::Load(const char* filename)
     else
     {
         _pickupRadius = 2.0f;
+    }
+
+    if (!document["showPickupsWithin"].isNull())
+    {
+        if (!IsFiniteNumber(document["showPickupsWithin"]) ||
+            document["showPickupsWithin"].as<double>() < 0.0 ||
+            document["showPickupsWithin"].as<double>() > 1000.0)
+        {
+            _error = "Invalid showPickupsWithin; expected a number from 0 to 1000 metres";
+            Serial.println("GamePlan: invalid showPickupsWithin");
+            return false;
+        }
+        _showPickupsWithin = document["showPickupsWithin"].as<float>();
     }
 
     std::vector<ZonePickupDistribution> pickupDistributions;
@@ -843,4 +855,9 @@ const int GamePlan::GetGameDelayTime() const
 float GamePlan::GetPickupRadius() const
 {
     return _pickupRadius;
+}
+
+float GamePlan::GetShowPickupsWithin() const
+{
+    return _showPickupsWithin;
 }

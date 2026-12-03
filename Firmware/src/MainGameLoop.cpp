@@ -24,6 +24,7 @@
 #include "graphics/AddZoneCommand.h"
 #include "PickupTypes.h"
 #include "ZoneEngine.h"
+#include "PickupManager.h"
 #include "statemachine/PowerUpState.h"
 #include "MAX98357ASounds.h"
 #include "statemachine/CombatLRStateMachine.h"
@@ -100,7 +101,8 @@ namespace
     TextureManager textureManager(LittleFS);
     DisplayManager displayManager(textureManager);
 
-    ZoneEngine zoneEngine(gamePlan, displayManager);
+    PickupManager pickupManager(gamePlan, displayManager);
+    ZoneEngine zoneEngine(gamePlan, displayManager, pickupManager);
     MAX98357ASounds sounds(LittleFS,BCLK,LRC,I2S_DATA);
     NavigationData data;
     Pacer zoneUpdatePacer(true);
@@ -138,48 +140,6 @@ namespace
     muzzleLED.Run();
     hitLED.Run();
     stateMachine.Run();
-    return;
-   
-    if(navigation.Update())
-    {
-        
-        data = navigation.GetData();
-
-        /*
-        * Convert the known C GPS position into the local
-        * GameCoordinate system.
-        */
-        const GameCoordinate playerPosition =
-            geoReference.ToGameCoordinate(
-                data.latitude,
-                data.longitude);
-                    
-               
-        displayManager.Send(
-            std::unique_ptr<IDisplayCommand>(
-                new PlayerPositionCommand(
-                    playerPosition)));
-
-        displayManager.Send(
-            std::unique_ptr<IDisplayCommand>(
-                new TurnMapToHeadingCommand(
-                    data.heading)));
-
-
-        std::vector<ZoneEngine::PickupInfo> pickups;
-       if(zoneEngine.GetPickupsWithin(playerPosition, 4.0f, pickups))
-       {
-            for(int i = 0 ; i < pickups.size() ; i++)
-            {
-                Serial.printf("PickId: %d PickType :%d\n",pickups[i].id, pickups[i].type);
-            }
-       }
-                
-    }       
-    
-
-    zoneEngine.Update(systemTime.GetSeconds());
-
 }
 
 void SystemBegin()

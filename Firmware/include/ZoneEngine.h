@@ -6,7 +6,7 @@
 
 #include "GamePlan.h"
 #include "graphics/DisplayManager.h"
-#include "IPickupEvent.h"
+#include "PickupManager.h"
 #include "IZoneEvent.h"
 #include "widgets/Widget.h"
 #include "ActiveGameObject.h"
@@ -15,19 +15,18 @@
 class ZoneEngine
 {
 public:
-    struct PickupInfo
-    {
-        uint32_t id;
-        GameCoordinate position;
-        PickupTypes type;
-    };
+    using PickupInfo = PickupManager::PickupInfo;
 
     ZoneEngine(
         const GamePlan& gamePlan,
-        DisplayManager& displayManager);
+        DisplayManager& displayManager,
+        PickupManager& pickupManager);
 
     void Update(
         uint32_t gameTimeSeconds);
+
+    void SetPlayerPosition(const GameCoordinate& playerPosition);
+    void SetGameActive(bool active);
 
     bool InZone(
         const GameCoordinate& position) const;
@@ -36,7 +35,6 @@ public:
 
     bool GetPickupsWithin(
         const GameCoordinate& playerPosition,
-        float radiusMetres,
         std::vector<PickupInfo>& results) const;
 
     bool ClaimPickup(
@@ -78,10 +76,10 @@ private:
 
     const GamePlan& _gamePlan;
     DisplayManager& _displayManager;
+    PickupManager& _pickupManager;
 
     std::vector<ActiveGameObject> _activeObjects;
 
-    std::deque<IPickupEvent*> _pickupEventListeners;
     std::deque<IZoneEvent*> _zoneEventListeners;
 
     int _currentZoneIndex = -1;
@@ -115,22 +113,11 @@ private:
         const Zone& zone,
         uint32_t gameTimeSeconds) const;
 
-    bool IsPickupActive(
-        const Pickup& pickup,
-        uint32_t gameTimeSeconds) const;
-
     void ActivateZone(
         int zoneIndex);
 
     void DeactivateZone(
         int zoneIndex);
-
-    void ActivatePickup(
-        const Zone& zone,
-        const Pickup& pickup);
-
-    void DeactivatePickup(
-        uint32_t pickupId);
 
     void RemoveZoneObjects(
         uint32_t zoneId);
@@ -150,12 +137,6 @@ private:
         int toZoneIndex);
 
     void CompleteZoneTransition();
-
-    void NotifyPickupActivated(
-        uint32_t pickupId);
-
-    void NotifyPickupDeactivated(
-        uint32_t pickupId);
 
     void NotifyZoneMoveImminent(
         const Zone& zone,

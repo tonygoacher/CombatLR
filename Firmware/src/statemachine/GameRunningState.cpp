@@ -91,7 +91,8 @@ uint16_t GameRunningState::Run()
                 data.latitude,
                 data.longitude);
          
-        _player.SetPosition(playerPosition);    
+        _player.SetPosition(playerPosition);
+        _stateData.zoneEngine.SetPlayerPosition(playerPosition);    
         
                
         _stateData.displayManager.Send(
@@ -148,6 +149,7 @@ uint16_t GameRunningState::Run()
 void GameRunningState::Entry()
 {
 
+    _stateData.zoneEngine.SetGameActive(true);
     _weaponManager.Init();
 
     _player.InitHealth();
@@ -205,9 +207,8 @@ void GameRunningState::CheckPickups()
 {
     std::vector<ZoneEngine::PickupInfo> nearbyPickups;
 
-    if(_stateData.zoneEngine.GetPickupsWithin(_player.Position(), 2.0f,nearbyPickups))
+    if(_stateData.zoneEngine.GetPickupsWithin(_player.Position(), nearbyPickups))
     {
-        Serial.printf("Nearby %d\n", nearbyPickups.size());
         for( auto item : nearbyPickups)
         {
             Serial.printf("Pickup type %d ID:%d \n", item.type, item.id);
