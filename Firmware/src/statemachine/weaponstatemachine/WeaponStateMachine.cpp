@@ -65,7 +65,6 @@ void WeaponStateMachine::AddAmmo(uint16_t addAmmo)
 {
     if(_reserveAmmo < GetMaxAmmoReserve())
     {
-        _services.sounds.Play("/sounds/ampick.wav");   
         _reserveAmmo += addAmmo;
         if(_reserveAmmo > GetMaxAmmoReserve())
         {
