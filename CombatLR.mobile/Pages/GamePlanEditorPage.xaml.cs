@@ -453,7 +453,7 @@ namespace CombatLR.mobile.Pages
                 var showPickupsWithin = _showPickupsWithin;
                 if (!float.IsFinite(showPickupsWithin) ||
                     showPickupsWithin > 1000.0f ||
-                    (showPickupsWithin > 0.0f && showPickupsWithin < 0.1f))
+                    showPickupsWithin < -1.0f)
                 {
                     await DisplayAlert(
                         "Save Game Plan",
