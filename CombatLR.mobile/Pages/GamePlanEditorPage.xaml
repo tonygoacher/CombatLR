@@ -223,7 +223,7 @@
                     Margin="0" />
 
                 <Label
-                    Text="Show Pickups Within (m)"
+                    Text="Pickup Visibility"
                     TextColor="White"
                     FontSize="12"
                     Margin="0,4,0,0" />
