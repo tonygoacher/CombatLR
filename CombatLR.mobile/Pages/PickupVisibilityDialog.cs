@@ -1,4 +1,5 @@
-using System.Globalization;\nusing Microsoft.Maui.Controls.Shapes;
+using System.Globalization;
+using Microsoft.Maui.Controls.Shapes;
 
 namespace CombatLR.mobile.Pages;
 
