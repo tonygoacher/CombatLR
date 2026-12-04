@@ -398,7 +398,8 @@ namespace CombatLR.mobile.Pages
         private async void EditShowPickupsWithin_Clicked(object? sender, EventArgs e)
         {
             var dialog = new PickupVisibilityDialog(_showPickupsWithin);
-            var result = await dialog.ShowAsync();
+            await Navigation.PushModalAsync(dialog);
+            var result = await dialog.Result;
 
             if (result is null)
                 return;
