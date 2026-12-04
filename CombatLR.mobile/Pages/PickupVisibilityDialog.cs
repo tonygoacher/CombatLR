@@ -124,11 +124,7 @@ public sealed class PickupVisibilityDialog : ContentPage
         };
     }
 
-    public async Task<float?> ShowAsync()
-    {
-        await Navigation.PushModalAsync(this);
-        return await _completion.Task;
-    }
+    public Task<float?> Result => _completion.Task;
 
     protected override bool OnBackButtonPressed()
     {
