@@ -34,6 +34,10 @@ private:
 
     double _gpsTime = 0.0;
 
+    // Time of the last received NMEA byte.
+    uint32_t _lastNmeaUpdate = 0;
+    static constexpr uint32_t GPS_TIMEOUT_MS = 5000;
+
     // Previous position/course used to detect changes
     double _previousLatitude = 0.0;
     double _previousLongitude = 0.0;

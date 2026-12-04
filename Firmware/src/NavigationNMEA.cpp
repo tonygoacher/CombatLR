@@ -37,6 +37,7 @@ bool NavigationNMEA::Begin()
     _data = NavigationData{};
 
     _gpsTime = 0.0;
+    _lastNmeaUpdate = millis();
 
     _previousLatitude = 0.0;
     _previousLongitude = 0.0;
@@ -56,15 +57,28 @@ bool NavigationNMEA::Begin()
 
 bool NavigationNMEA::Update()
 {
+    bool receivedData = false;
+
     while (_serial->available() > 0)
     {
         const char c =
             static_cast<char>(_serial->read());
         _gps.encode(c);
+        receivedData = true;
     }
 
+    if (receivedData)
+    {
+        _lastNmeaUpdate = millis();
+    }
+
+    // TinyGPSPlus retains the last parsed fix, so also require
+    // recent serial activity before treating that fix as valid.
+    const bool gpsTimedOut =
+        millis() - _lastNmeaUpdate >= GPS_TIMEOUT_MS;
+
     const bool positionValid =
-        _gps.location.isValid();
+        !gpsTimedOut && _gps.location.isValid();
 
     const bool courseValid =
         _gps.course.isValid();

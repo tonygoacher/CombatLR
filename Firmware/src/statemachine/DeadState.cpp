@@ -4,6 +4,7 @@
 #include "statemachine/DeadState.h"
 #include "graphics/DisplayManager.h"
 #include "graphics/DisplayBackgroundCommand.h"
+#include "Navigation.h"
 
 
 
@@ -38,6 +39,7 @@ void DeadState::Exit()
 
 uint16_t DeadState::Run()
 {
+    _stateData.navigation.Update();
     return SystemStates::Dead;
 }
 

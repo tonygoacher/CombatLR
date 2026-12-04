@@ -161,6 +161,7 @@ void AwaitingStartState::RunCommon()
 
 uint16_t AwaitingStartState::Run()
 {
+    _services.navigation.Update();
     if (_services.systemConfig.GetWifiCount() == 0)
         return SystemStates::Provisioning;
 
