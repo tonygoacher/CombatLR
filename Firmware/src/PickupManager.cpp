@@ -188,6 +188,7 @@ void PickupManager::UpdateWidgetVisibility()
     const float radiusMetres = _gamePlan.GetShowPickupsWithin();
     const float radiusSquared = radiusMetres * radiusMetres;
     const bool useRandomSelection = radiusMetres == 0.0f;
+    const bool showAllPickups = radiusMetres < 0.0f;
 
     for (ActivePickup& pickup : _activePickups)
     {
@@ -214,10 +215,13 @@ void PickupManager::UpdateWidgetVisibility()
         const bool isAllocated =
             pickup.pickup != nullptr && pickup.pickup->allocated;
 
+        // Negative showPickupsWithin means every active, unclaimed pickup
+        // is visible, regardless of allocation or player distance.
         const bool shouldBeVisible =
             (hasSpawnTime && _gameActive) ||
             (!hasSpawnTime &&
-                (useRandomSelection ? isAllocated : withinRange));
+                (showAllPickups ||
+                    (useRandomSelection ? isAllocated : withinRange)));
 
         if (shouldBeVisible && !pickup.widgetVisible)
             pickup.widgetVisible = AddPickupWidget(pickup);
