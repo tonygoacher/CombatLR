@@ -186,9 +186,12 @@ void PickupManager::ActivatePickup(
 void PickupManager::UpdateWidgetVisibility()
 {
     const float radiusMetres = _gamePlan.GetShowPickupsWithin();
-    const float radiusSquared = radiusMetres * radiusMetres;
     const bool useRandomSelection = radiusMetres == 0.0f;
     const bool showAllPickups = radiusMetres < 0.0f;
+    const float radiusSquared =
+        showAllPickups || useRandomSelection
+            ? 0.0f
+            : radiusMetres * radiusMetres;
 
     for (ActivePickup& pickup : _activePickups)
     {
@@ -204,24 +207,31 @@ void PickupManager::UpdateWidgetVisibility()
             pickup.pickup != nullptr &&
             pickup.pickup->spawnTimeSeconds > 0;
 
-        bool withinRange = false;
-        if (_hasPlayerPosition)
-        {
-            const float east = static_cast<float>(pickup.position.east - _playerPosition.east);
-            const float north = static_cast<float>(pickup.position.north - _playerPosition.north);
-            withinRange = east * east + north * north <= radiusSquared;
-        }
-
         const bool isAllocated =
             pickup.pickup != nullptr && pickup.pickup->allocated;
 
-        // Negative showPickupsWithin means every active, unclaimed pickup
-        // is visible, regardless of allocation or player distance.
-        const bool shouldBeVisible =
-            (hasSpawnTime && _gameActive) ||
-            (!hasSpawnTime &&
-                (showAllPickups ||
-                    (useRandomSelection ? isAllocated : withinRange)));
+        bool shouldBeVisible = false;
+
+        if (hasSpawnTime)
+        {
+            shouldBeVisible = _gameActive;
+        }
+        else if (showAllPickups)
+        {
+            // No allocation or distance checks are needed in show-all mode.
+            shouldBeVisible = true;
+        }
+        else if (useRandomSelection)
+        {
+            shouldBeVisible = isAllocated;
+        }
+        else if (_hasPlayerPosition)
+        {
+            const float east = static_cast<float>(pickup.position.east - _playerPosition.east);
+            const float north = static_cast<float>(pickup.position.north - _playerPosition.north);
+            shouldBeVisible =
+                east * east + north * north <= radiusSquared;
+        }
 
         if (shouldBeVisible && !pickup.widgetVisible)
             pickup.widgetVisible = AddPickupWidget(pickup);
