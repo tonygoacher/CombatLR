@@ -10,7 +10,7 @@ class AmmoPickup
 public:
     explicit AmmoPickup(WeaponManager& weaponManager);
 
-    void Collect();
+    bool Collect();
 
 private:
     WeaponManager& _weaponManager;

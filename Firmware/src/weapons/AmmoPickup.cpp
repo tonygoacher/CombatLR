@@ -13,13 +13,15 @@ AmmoPickup::AmmoPickup(WeaponManager& weaponManager)
     Serial.println("Ammo pickup");
 }
 
-void AmmoPickup::Collect()
+// Return true if ammo is used
+bool AmmoPickup::Collect()
 {
+    bool claimed = false;
     const WeaponManager::WeaponMap& weapons =
         _weaponManager.GetWeaponMap();
 
     if (weapons.empty())
-        return;
+        return false;
 
     const size_t weaponCount = weapons.size();
 
@@ -130,7 +132,10 @@ void AmmoPickup::Collect()
             _weaponManager.AddAmmo(
                 type,
                 actualReload);
+
+            claimed = true;
         }
     }
 
+    return claimed;
 }

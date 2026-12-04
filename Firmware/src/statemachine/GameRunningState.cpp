@@ -263,9 +263,11 @@ void GameRunningState::PickupHealth(ZoneEngine::PickupInfo &pickup)
 
 void GameRunningState::PickupAmmo(ZoneEngine::PickupInfo &pickup)
 {
-    _ammoPickup.Collect();
-    _stateData.zoneEngine.ClaimPickup(pickup.id);  
- 
+    if(_ammoPickup.Collect())
+    {
+        _stateData.sounds.Play("/sounds/ampick.wav");   
+        _stateData.zoneEngine.ClaimPickup(pickup.id);  
+    }
 }
 
 
