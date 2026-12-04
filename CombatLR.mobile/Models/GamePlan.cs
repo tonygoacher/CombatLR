@@ -18,8 +18,8 @@ public class GamePlan
     [JsonPropertyName("pickupRadius")]
     public float PickupRadius { get; set; } = 2.0f;
 
-    // Zero displays the randomly allocated selection; positive values
-    // display all pickups within this distance of the player.
+    // Zero selects automatic allocation; negative values show all pickups;
+    // positive values show pickups within this distance of the player.
     [JsonPropertyName("showPickupsWithin")]
     public float ShowPickupsWithin { get; set; } = 0.0f;
 

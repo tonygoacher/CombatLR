@@ -558,10 +558,9 @@ bool GamePlan::Load(const char* filename)
     if (!document["showPickupsWithin"].isNull())
     {
         if (!IsFiniteNumber(document["showPickupsWithin"]) ||
-            document["showPickupsWithin"].as<double>() < 0.0 ||
             document["showPickupsWithin"].as<double>() > 1000.0)
         {
-            _error = "Invalid showPickupsWithin; expected a number from 0 to 1000 metres";
+            _error = "Invalid showPickupsWithin; expected a number no greater than 1000 metres (negative values show all pickups)";
             Serial.println("GamePlan: invalid showPickupsWithin");
             return false;
         }

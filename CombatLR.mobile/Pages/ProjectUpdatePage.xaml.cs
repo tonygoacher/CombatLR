@@ -223,12 +223,23 @@ public partial class ProjectUpdatePage : ContentPage
         ProjectLabel.Text = _selectedGamePlan.ProjectName ?? "Selected project";
         ProjectVersionLabel.Text =
             $"Version: {_selectedGamePlan.GamePlan.Version}";
-        FolderLabel.Text = _selectedGamePlan.ProjectDirectory;
+
+#if ANDROID
+        // ProjectDirectory is a Storage Access Framework content URI on
+        // Android. Show the familiar Documents path rather than the provider URI.
+        string folderDisplay = "Documents/CombatLR/" +
+            Uri.UnescapeDataString(
+                _selectedGamePlan.ProjectName ?? "Selected project")
+            .Replace("%2F", "/", StringComparison.OrdinalIgnoreCase);
+#else
+        string folderDisplay = _selectedGamePlan.ProjectDirectory;
+#endif
+        FolderLabel.Text = folderDisplay;
 
         if (!ValidateSelectedProjectFiles(out string error))
         {
             FolderLabel.Text =
-                $"{_selectedGamePlan.ProjectDirectory}\n{error}";
+                $"{folderDisplay}\n{error}";
             UpdateButton.IsEnabled = false;
             return;
         }

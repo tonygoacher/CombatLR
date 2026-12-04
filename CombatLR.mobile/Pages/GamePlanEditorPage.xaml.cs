@@ -65,6 +65,7 @@ namespace CombatLR.mobile.Pages
 
 
         private GamePlan _gamePlan = new();
+        private float _showPickupsWithin = 0.0f;
         private readonly SelectedGamePlanService _selectedGamePlan;
         private bool _hasLoadedSelectedProject;
 
@@ -132,7 +133,7 @@ namespace CombatLR.mobile.Pages
                 GamePlan = _gamePlan,
                 GameDelayTime = GameDelayTimeEntry.Text,
                 PickupRadius = PickupRadiusEntry.Text,
-                ShowPickupsWithin = ShowPickupsWithinEntry.Text
+                ShowPickupsWithin = _showPickupsWithin
             });
         }
 
@@ -304,7 +305,8 @@ namespace CombatLR.mobile.Pages
                 PickupAllocationButton.IsEnabled = true;
                 GameDelayTimeEntry.Text = _gamePlan.GameDelayTime.ToString();
                 PickupRadiusEntry.Text = _gamePlan.PickupRadius.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-                ShowPickupsWithinEntry.Text = _gamePlan.ShowPickupsWithin.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+                _showPickupsWithin = _gamePlan.ShowPickupsWithin;
+                UpdateShowPickupsWithinButton();
 
                 MapInfoLabel.Text =
                     $"PROJECT: {_selectedGamePlan.ProjectName}\n" +
@@ -362,7 +364,8 @@ namespace CombatLR.mobile.Pages
                 _currentPickupIndex = -1;
                 GameDelayTimeEntry.Text = _gamePlan.GameDelayTime.ToString();
                 PickupRadiusEntry.Text = _gamePlan.PickupRadius.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-                ShowPickupsWithinEntry.Text = _gamePlan.ShowPickupsWithin.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+                _showPickupsWithin = _gamePlan.ShowPickupsWithin;
+                UpdateShowPickupsWithinButton();
 
                 UpdateHomeMarker();
                 UpdateGameObjectControls();
@@ -380,6 +383,29 @@ namespace CombatLR.mobile.Pages
                     $"The game plan could not be cleared.\n\n{ex.Message}",
                     "OK");
             }
+        }
+
+        private void UpdateShowPickupsWithinButton()
+        {
+            ShowPickupsWithinButton.Text = _showPickupsWithin switch
+            {
+                < 0.0f => "Show All",
+                0.0f => "Automatic",
+                _ => $"Within {_showPickupsWithin:0.##} m"
+            };
+        }
+
+        private async void EditShowPickupsWithin_Clicked(object? sender, EventArgs e)
+        {
+            var dialog = new PickupVisibilityDialog(_showPickupsWithin);
+            await Navigation.PushModalAsync(dialog);
+            var result = await dialog.Result;
+
+            if (result is null)
+                return;
+
+            _showPickupsWithin = result.Value;
+            UpdateShowPickupsWithinButton();
         }
 
         private async void SaveGamePlan_Clicked(
@@ -425,18 +451,14 @@ namespace CombatLR.mobile.Pages
                     return;
                 }
 
-                if (!float.TryParse(
-                        ShowPickupsWithinEntry.Text,
-                        System.Globalization.NumberStyles.Float,
-                        System.Globalization.CultureInfo.InvariantCulture,
-                        out var showPickupsWithin) ||
-                    !float.IsFinite(showPickupsWithin) ||
-                    showPickupsWithin < 0.0f ||
-                    showPickupsWithin > 1000.0f)
+                var showPickupsWithin = _showPickupsWithin;
+                if (!float.IsFinite(showPickupsWithin) ||
+                    showPickupsWithin > 1000.0f ||
+                    showPickupsWithin < -1.0f)
                 {
                     await DisplayAlert(
                         "Save Game Plan",
-                        "Show Pickups Within must be a number from 0 to 1000 metres.",
+                        "Show Pickups Within must be Automatic, Show All, or a distance greater than 0 and no greater than 1000 metres.",
                         "OK");
                     return;
                 }
