@@ -27,6 +27,26 @@ cd Firmware
 pio run
 ```
 
+### Installing firmware
+
+Firmware releases are published at the [CombatLR GitHub releases page](https://github.com/tonygoacher/CombatLR/releases). Each release provides three assets:
+
+- **`CombatLR-Firmware-vX.Y.Z-flash.zip`** — factory installation package for a new or unprovisioned ESP32-S3. Extract the ZIP, connect the board over USB, open a Command Prompt in the extracted folder and run `flash.bat COMx`, replacing `COMx` with the board's serial port (for example `COM5`). Python 3 is required; the script installs the pinned esptool version and writes the bootloader, partition table, firmware and LittleFS image at the offsets for the supplied 16 MB partition layout.
+- **`CombatLR-Firmware-vX.Y.Z.bin`** — firmware application image for updating an existing CombatLR device. Use the normal firmware update/OTA process. It does not replace the filesystem.
+- **`CombatLR-Filesystem-vX.Y.Z.bin`** — standalone LittleFS image, intended for factory provisioning or deliberate filesystem recovery. Its partition begins at `0xA50000` in the current partition table.
+
+**Important:** Do not flash the filesystem image during a normal firmware upgrade. It replaces the contents of LittleFS, including device files and configuration. The factory ZIP is intended for a new/unprovisioned board and overwrites the existing application and filesystem.
+
+The factory package uses the following flash layout from `Firmware/partitions.csv`:
+
+| Image | Flash offset |
+| --- | ---: |
+| Second-stage bootloader | `0x0000` |
+| Partition table | `0x8000` |
+| Initial OTA data (if included) | `0xE000` |
+| Firmware application | `0x10000` |
+| LittleFS filesystem | `0xA50000` |
+
 ### Device configuration and credentials
 
 The firmware configuration file is `Firmware/data/system.json`. It contains non-secret device settings such as team/player IDs, friendly-fire behaviour and GPS settings. Wi-Fi network credentials and FTP login details are stored separately in ESP32 NVS and are not written to `system.json`.
@@ -36,8 +56,6 @@ On upgrade, firmware imports credentials from the legacy `system.json` into NVS 
 A device with no Wi-Fi credentials enters network provisioning mode automatically. Provisioning can also be selected using the existing trigger/right-switch startup combination. The device creates a temporary access point named `CombatLR-XXXX`; a random WPA2 setup key for that provisioning session is shown on the device display. Connect to that access point and open `http://192.168.4.1` to configure up to eight Wi-Fi networks and the FTP login. Existing passwords are not sent back to the browser; leave a password field blank to retain the existing password for that network/account.
 
 NVS separates secrets from the FTP-accessible LittleFS filesystem, but **NVS is not encrypted by this change**. Someone with physical access and suitable flash-reading equipment may still be able to recover stored credentials. ESP32 flash encryption and Secure Boot are separate hardening options, not enabled by this change. FTP itself should only be used on trusted networks.
-
-This documents the configured build entry point; it does not imply that a build or hardware test was run as part of this README update.
 
 ## Mobile application
 
