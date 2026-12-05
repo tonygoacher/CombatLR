@@ -4,9 +4,6 @@ on:
   push:
     branches:
       - provisioning
-    paths:
-      - "Firmware/**"
-      - ".github/workflows/firmware-provisioning-build.yml"
   workflow_dispatch:
 
 permissions:
