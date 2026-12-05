@@ -119,23 +119,12 @@ jobs:
           endlocal
           EOF
 
-          # Publish a flat factory ZIP, with no enclosing directory.
-          (
-            cd "$PACKAGE_DIR"
-            zip -j "$GITHUB_WORKSPACE/CombatLR-Firmware-v$VERSION-flash.zip" ./*
-          )
-
-          # Also provide the two standalone images as separate artifact files.
-          cp "$BUILD_DIR/firmware.bin" "$GITHUB_WORKSPACE/CombatLR-Firmware-v$VERSION.bin"
-          cp "$BUILD_DIR/littlefs.bin" "$GITHUB_WORKSPACE/CombatLR-Filesystem-v$VERSION.bin"
-
-      - name: Upload versioned factory package and update images
+      - name: Upload factory flash files
         uses: actions/upload-artifact@v4
         with:
-          name: CombatLR-Firmware-v${{ steps.version.outputs.version }}-factory
-          path: |
-            CombatLR-Firmware-v${{ steps.version.outputs.version }}-flash.zip
-            CombatLR-Firmware-v${{ steps.version.outputs.version }}.bin
-            CombatLR-Filesystem-v${{ steps.version.outputs.version }}.bin
+          # The Actions artifact is itself downloaded as a ZIP.
+          # Upload only the flat flash files, not another ZIP or duplicate images.
+          name: CombatLR-Firmware-v${{ steps.version.outputs.version }}-flash
+          path: ${{ runner.temp }}/factory-flash/*
           if-no-files-found: error
           retention-days: 14
