@@ -51,14 +51,13 @@ jobs:
         working-directory: Firmware
         run: pio run -e esp32s3_n16r8 -t buildfs
 
-      - name: Prepare factory package
+      - name: Prepare flash files
         shell: bash
         run: |
           set -euo pipefail
 
           BUILD_DIR="Firmware/.pio/build/esp32s3_n16r8"
-          PACKAGE_DIR="release-package"
-          VERSION="${{ steps.version.outputs.version }}"
+          PACKAGE_DIR="$RUNNER_TEMP/factory-flash"
           mkdir -p "$PACKAGE_DIR"
 
           for image in firmware.bin bootloader.bin partitions.bin littlefs.bin; do
@@ -68,41 +67,15 @@ jobs:
             }
           done
 
+          # Keep only the files needed to flash a blank ESP32-S3.
           cp "$BUILD_DIR/firmware.bin" "$PACKAGE_DIR/firmware.bin"
-          cp "$BUILD_DIR/firmware.bin" "$PACKAGE_DIR/CombatLR-Firmware-v$VERSION.bin"
           cp "$BUILD_DIR/bootloader.bin" "$PACKAGE_DIR/"
           cp "$BUILD_DIR/partitions.bin" "$PACKAGE_DIR/"
           cp "$BUILD_DIR/littlefs.bin" "$PACKAGE_DIR/littlefs.bin"
-          cp "$BUILD_DIR/littlefs.bin" "$PACKAGE_DIR/CombatLR-Filesystem-v$VERSION.bin"
 
           if [ -f "$BUILD_DIR/boot_app0.bin" ]; then
             cp "$BUILD_DIR/boot_app0.bin" "$PACKAGE_DIR/"
           fi
-
-          cat > "$PACKAGE_DIR/README.txt" <<EOF
-          CombatLR ESP32-S3 Factory Installation ($VERSION)
-
-          For a NEW or unprovisioned ESP32-S3 board. This writes the bootloader,
-          partition table, firmware and LittleFS filesystem, replacing existing
-          application and filesystem contents.
-
-          WINDOWS QUICK INSTALL
-            1. Install Python 3 if needed.
-            2. Connect the ESP32-S3 by USB.
-            3. Open Command Prompt in this folder.
-            4. Run: flash.bat COMx (replace COMx with the board's serial port).
-
-          FLASH LAYOUT (ESP32-S3, 16 MB)
-            0x0000    Second-stage bootloader
-            0x8000    Partition table
-            0xE000    Initial OTA data (when boot_app0.bin is present)
-            0x10000   CombatLR application
-            0xA50000  LittleFS filesystem
-
-          For normal updates to an existing device, flash only the firmware image
-          using the normal update process. Do not flash littlefs.bin during a
-          normal firmware update: it replaces the filesystem and user files.
-          EOF
 
           cat > "$PACKAGE_DIR/flash.bat" <<'EOF'
           @echo off
@@ -136,17 +109,10 @@ jobs:
           endlocal
           EOF
 
-          cd "$PACKAGE_DIR"
-          zip -r "../CombatLR-Firmware-v$VERSION-flash.zip" .
-          cd ..
-
-      - name: Upload provisioning package
+      - name: Upload flat factory flash files
         uses: actions/upload-artifact@v4
         with:
-          name: CombatLR-Firmware-v${{ steps.version.outputs.version }}-factory
-          path: |
-            CombatLR-Firmware-v*-flash.zip
-            release-package/CombatLR-Firmware-v*.bin
-            release-package/CombatLR-Filesystem-v*.bin
+          name: CombatLR-Firmware-v${{ steps.version.outputs.version }}-flash
+          path: ${{ runner.temp }}/factory-flash/*
           if-no-files-found: error
           retention-days: 14
