@@ -15,8 +15,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Check out source
+      - name: Check out source and tags
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -26,9 +28,20 @@ jobs:
       - name: Install PlatformIO
         run: python -m pip install --upgrade platformio
 
-      - name: Set build version
+      - name: Determine tagged firmware version
+        id: version
         shell: bash
-        run: echo "RELEASE_VERSION=provisioning-${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+        run: |
+          TAG="$(git describe --tags --abbrev=0 --match 'firmware-v*' HEAD 2>/dev/null || true)"
+          if [ -z "$TAG" ]; then
+            echo "No firmware-v* tag is reachable from this commit."
+            exit 1
+          fi
+
+          VERSION="${TAG#firmware-v}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "RELEASE_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "Building factory package for tagged version $VERSION"
 
       - name: Compile firmware
         working-directory: Firmware
@@ -45,7 +58,7 @@ jobs:
 
           BUILD_DIR="Firmware/.pio/build/esp32s3_n16r8"
           PACKAGE_DIR="release-package"
-          VERSION="provisioning-${GITHUB_RUN_NUMBER}"
+          VERSION="${{ steps.version.outputs.version }}"
           mkdir -p "$PACKAGE_DIR"
 
           for image in firmware.bin bootloader.bin partitions.bin littlefs.bin; do
@@ -56,11 +69,11 @@ jobs:
           done
 
           cp "$BUILD_DIR/firmware.bin" "$PACKAGE_DIR/firmware.bin"
-          cp "$BUILD_DIR/firmware.bin" "$PACKAGE_DIR/CombatLR-Firmware-$VERSION.bin"
+          cp "$BUILD_DIR/firmware.bin" "$PACKAGE_DIR/CombatLR-Firmware-v$VERSION.bin"
           cp "$BUILD_DIR/bootloader.bin" "$PACKAGE_DIR/"
           cp "$BUILD_DIR/partitions.bin" "$PACKAGE_DIR/"
           cp "$BUILD_DIR/littlefs.bin" "$PACKAGE_DIR/littlefs.bin"
-          cp "$BUILD_DIR/littlefs.bin" "$PACKAGE_DIR/CombatLR-Filesystem-$VERSION.bin"
+          cp "$BUILD_DIR/littlefs.bin" "$PACKAGE_DIR/CombatLR-Filesystem-v$VERSION.bin"
 
           if [ -f "$BUILD_DIR/boot_app0.bin" ]; then
             cp "$BUILD_DIR/boot_app0.bin" "$PACKAGE_DIR/"
@@ -124,16 +137,16 @@ jobs:
           EOF
 
           cd "$PACKAGE_DIR"
-          zip -r "../CombatLR-Factory-$VERSION.zip" .
+          zip -r "../CombatLR-Firmware-v$VERSION-flash.zip" .
           cd ..
 
       - name: Upload provisioning package
         uses: actions/upload-artifact@v4
         with:
-          name: CombatLR-Factory-Provisioning-${{ github.run_number }}
+          name: CombatLR-Firmware-v${{ steps.version.outputs.version }}-factory
           path: |
-            CombatLR-Factory-*.zip
-            release-package/CombatLR-Firmware-*.bin
-            release-package/CombatLR-Filesystem-*.bin
+            CombatLR-Firmware-v*-flash.zip
+            release-package/CombatLR-Firmware-v*.bin
+            release-package/CombatLR-Filesystem-v*.bin
           if-no-files-found: error
           retention-days: 14
