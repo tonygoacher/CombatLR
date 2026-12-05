@@ -72,13 +72,13 @@ jobs:
           done
 
           # Every binary in the factory ZIP carries the source firmware tag.
-          cp "$BUILD_DIR/bootloader.bin" "$PACKAGE_DIR/bootloader-$TAG.bin"
-          cp "$BUILD_DIR/partitions.bin" "$PACKAGE_DIR/partitions-$TAG.bin"
-          cp "$BUILD_DIR/firmware.bin" "$PACKAGE_DIR/CombatLR-Firmware-$TAG.bin"
-          cp "$BUILD_DIR/littlefs.bin" "$PACKAGE_DIR/CombatLR-Filesystem-$TAG.bin"
+          cp "$BUILD_DIR/bootloader.bin" "$PACKAGE_DIR/bootloader-v$VERSION.bin"
+          cp "$BUILD_DIR/partitions.bin" "$PACKAGE_DIR/partitions-v$VERSION.bin"
+          cp "$BUILD_DIR/firmware.bin" "$PACKAGE_DIR/CombatLR-Firmware-v$VERSION.bin"
+          cp "$BUILD_DIR/littlefs.bin" "$PACKAGE_DIR/CombatLR-Filesystem-v$VERSION.bin"
 
           if [ -f "$BUILD_DIR/boot_app0.bin" ]; then
-            cp "$BUILD_DIR/boot_app0.bin" "$PACKAGE_DIR/boot_app0-$TAG.bin"
+            cp "$BUILD_DIR/boot_app0.bin" "$PACKAGE_DIR/boot_app0-v$VERSION.bin"
           fi
 
           # Generate flash.bat using the exact versioned filenames above.
@@ -92,11 +92,11 @@ jobs:
           )
 
           set "PORT=%~1"
-          set "BOOTLOADER=bootloader-$TAG.bin"
-          set "PARTITIONS=partitions-$TAG.bin"
-          set "FIRMWARE=CombatLR-Firmware-$TAG.bin"
-          set "FILESYSTEM=CombatLR-Filesystem-$TAG.bin"
-          set "OTA_DATA=boot_app0-$TAG.bin"
+          set "BOOTLOADER=bootloader-v$VERSION.bin"
+          set "PARTITIONS=partitions-v$VERSION.bin"
+          set "FIRMWARE=CombatLR-Firmware-v$VERSION.bin"
+          set "FILESYSTEM=CombatLR-Filesystem-v$VERSION.bin"
+          set "OTA_DATA=boot_app0-v$VERSION.bin"
 
           echo Installing esptool...
           py -3 -m pip install --quiet "esptool==4.8.1"
