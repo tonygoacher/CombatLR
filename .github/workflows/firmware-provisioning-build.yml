@@ -81,6 +81,65 @@ jobs:
           fi
 
           # Generate the installer with the exact versioned image filenames.
+          # Generate the Linux installer with the same versioned image filenames.
+          cat > "$PACKAGE_DIR/flash.sh" <<'FLASH_SCRIPT'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          
+          if [[ -z "${1:-}" ]]; then
+            echo "Usage: ./flash.sh /dev/ttyUSB0"
+            echo "Example: ./flash.sh /dev/ttyACM0"
+            exit 1
+          fi
+          
+          PORT="$1"
+          BOOTLOADER="bootloader-v@VERSION@.bin"
+          PARTITIONS="partitions-v@VERSION@.bin"
+          FIRMWARE="CombatLR-Firmware-v@VERSION@.bin"
+          FILESYSTEM="CombatLR-Filesystem-v@VERSION@.bin"
+          OTA_DATA="boot_app0-v@VERSION@.bin"
+          
+          for image in "$BOOTLOADER" "$PARTITIONS" "$FIRMWARE" "$FILESYSTEM"; do
+            if [[ ! -f "$image" ]]; then
+              echo "Required image not found: $image"
+              exit 1
+            fi
+          done
+          
+          if ! command -v python3 >/dev/null 2>&1; then
+            echo "Python 3 is required. Please install Python 3 and try again."
+            exit 1
+          fi
+          
+          # Use a temporary virtual environment so esptool does not alter system Python.
+          VENV_DIR="$(mktemp -d)"
+          trap 'rm -rf "$VENV_DIR"' EXIT
+          python3 -m venv "$VENV_DIR"
+          "$VENV_DIR/bin/python" -m pip install --quiet "esptool==4.8.1"
+          
+          echo "Flashing CombatLR firmware-v@VERSION@ factory image to $PORT."
+          if [[ -f "$OTA_DATA" ]]; then
+            "$VENV_DIR/bin/python" -m esptool --chip esp32s3 --port "$PORT" --baud 460800 write_flash --flash_size detect \
+              0x0000 "$BOOTLOADER" \
+              0x8000 "$PARTITIONS" \
+              0xE000 "$OTA_DATA" \
+              0x10000 "$FIRMWARE" \
+              0xA50000 "$FILESYSTEM"
+          else
+            "$VENV_DIR/bin/python" -m esptool --chip esp32s3 --port "$PORT" --baud 460800 write_flash --flash_size detect \
+              0x0000 "$BOOTLOADER" \
+              0x8000 "$PARTITIONS" \
+              0x10000 "$FIRMWARE" \
+              0xA50000 "$FILESYSTEM"
+          fi
+          
+          echo "CombatLR firmware-v@VERSION@ factory installation completed."
+          echo "You can now reset the board."
+          
+          FLASH_SCRIPT
+          sed -i "s/@VERSION@/$VERSION/g" "$PACKAGE_DIR/flash.sh"
+          chmod +x "$PACKAGE_DIR/flash.sh"
+
           cat > "$PACKAGE_DIR/flash.bat" <<EOF
           @echo off
           setlocal
