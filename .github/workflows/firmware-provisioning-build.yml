@@ -140,6 +140,81 @@ jobs:
           sed -i "s/@VERSION@/$VERSION/g" "$PACKAGE_DIR/flash.sh"
           chmod +x "$PACKAGE_DIR/flash.sh"
 
+          # Include end-user instructions in the factory package.
+          cat > "$PACKAGE_DIR/README.txt" <<'README'
+          CombatLR Factory Firmware Installer
+          ====================================
+          
+          This package installs the CombatLR factory firmware on an ESP32-S3 N16R8.
+          
+          Choose the instructions for your computer. You do NOT need Git Bash on Windows.
+          
+          WINDOWS
+          -------
+          
+          1. Extract all files from the downloaded ZIP into a folder.
+          2. Connect the ESP32-S3 board to your computer using USB.
+          3. Open Command Prompt in the extracted folder.
+          4. Run the installer, replacing COM5 with your board's COM port:
+          
+             flash.bat COM5
+          
+          The installer requires Python 3. It uses the Python Launcher (py -3) to install
+          esptool automatically. If Windows does not recognise the 'py' command, install
+          Python 3 from https://www.python.org/downloads/ and try again.
+          
+          LINUX
+          -----
+          
+          1. Extract all files from the downloaded ZIP into a folder.
+          2. Connect the ESP32-S3 board using USB.
+          3. Open a terminal in the extracted folder.
+          4. Make the script executable and run it, replacing the device path as needed:
+          
+             chmod +x flash.sh
+             ./flash.sh /dev/ttyUSB0
+          
+          Some boards appear as /dev/ttyACM0 instead. The script requires Python 3 and
+          the venv module. On Debian/Ubuntu, if needed, install them with:
+          
+             sudo apt install python3 python3-venv
+          
+          Your user may also need permission to access the serial device. On Debian/Ubuntu,
+          this is commonly done by adding the user to the dialout group, then signing out
+          and back in:
+          
+             sudo usermod -aG dialout "$USER"
+          
+          MACOS
+          -----
+          
+          1. Extract all files from the downloaded ZIP into a folder.
+          2. Connect the ESP32-S3 board using USB.
+          3. Open Terminal in the extracted folder.
+          4. Run the script, replacing the example device path with the serial device
+             shown on your Mac:
+          
+             chmod +x flash.sh
+             ./flash.sh /dev/cu.usbmodemXXXX
+          
+          The script requires Python 3 with venv support.
+          
+          NOTES
+          -----
+          
+          - Keep all files from the ZIP together in the same folder.
+          - The installer automatically installs esptool 4.8.1 in a temporary Python
+            environment; it does not need to be installed separately.
+          - The installer writes the bootloader, partition table, firmware and
+            LittleFS filesystem to the ESP32-S3.
+          - Use the installer that matches your operating system: flash.bat for Windows,
+            flash.sh for Linux and macOS.
+          - Git Bash is not required. It is only useful if you are developing or testing
+            the shell script on Windows.
+          - Do not disconnect the board while flashing is in progress.
+          
+          README
+
           cat > "$PACKAGE_DIR/flash.bat" <<EOF
           @echo off
           setlocal
