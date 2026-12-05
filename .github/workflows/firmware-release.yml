@@ -61,9 +61,9 @@ jobs:
 
           BUILD_DIR="Firmware/.pio/build/esp32s3_n16r8"
           PACKAGE_DIR="$RUNNER_TEMP/factory-flash"
+          TAG="firmware-v$VERSION"
           mkdir -p "$PACKAGE_DIR"
 
-          # Require every image needed to provision a blank ESP32-S3.
           for image in firmware.bin bootloader.bin partitions.bin littlefs.bin; do
             test -f "$BUILD_DIR/$image" || {
               echo "Required build image not found: $BUILD_DIR/$image"
@@ -71,19 +71,18 @@ jobs:
             }
           done
 
-          # The factory ZIP contains only the files needed for flashing.
-          cp "$BUILD_DIR/bootloader.bin" "$PACKAGE_DIR/"
-          cp "$BUILD_DIR/partitions.bin" "$PACKAGE_DIR/"
-          cp "$BUILD_DIR/firmware.bin" "$PACKAGE_DIR/firmware.bin"
-          cp "$BUILD_DIR/littlefs.bin" "$PACKAGE_DIR/littlefs.bin"
+          # Every binary in the factory ZIP carries the source firmware tag.
+          cp "$BUILD_DIR/bootloader.bin" "$PACKAGE_DIR/bootloader-$TAG.bin"
+          cp "$BUILD_DIR/partitions.bin" "$PACKAGE_DIR/partitions-$TAG.bin"
+          cp "$BUILD_DIR/firmware.bin" "$PACKAGE_DIR/CombatLR-Firmware-$TAG.bin"
+          cp "$BUILD_DIR/littlefs.bin" "$PACKAGE_DIR/CombatLR-Filesystem-$TAG.bin"
 
-          # Arduino may provide an initial OTA data image. It is optional;
-          # an erased otadata partition is also valid on a new device.
           if [ -f "$BUILD_DIR/boot_app0.bin" ]; then
-            cp "$BUILD_DIR/boot_app0.bin" "$PACKAGE_DIR/"
+            cp "$BUILD_DIR/boot_app0.bin" "$PACKAGE_DIR/boot_app0-$TAG.bin"
           fi
 
-          cat > "$PACKAGE_DIR/flash.bat" <<'EOF'
+          # Generate flash.bat using the exact versioned filenames above.
+          cat > "$PACKAGE_DIR/flash.bat" <<EOF
           @echo off
           setlocal
           if "%~1"=="" (
@@ -93,19 +92,25 @@ jobs:
           )
 
           set "PORT=%~1"
+          set "BOOTLOADER=bootloader-$TAG.bin"
+          set "PARTITIONS=partitions-$TAG.bin"
+          set "FIRMWARE=CombatLR-Firmware-$TAG.bin"
+          set "FILESYSTEM=CombatLR-Filesystem-$TAG.bin"
+          set "OTA_DATA=boot_app0-$TAG.bin"
+
           echo Installing esptool...
           py -3 -m pip install --quiet "esptool==4.8.1"
           if errorlevel 1 (
-            echo Failed to install esptool. Check that Python 3 and pip are installed.
+            echo Failed to install esptool. Check Python 3 and pip are installed.
             exit /b 1
           )
 
           echo.
-          echo Flashing CombatLR factory image to %PORT%.
-          if exist boot_app0.bin (
-            py -3 -m esptool --chip esp32s3 --port %PORT% --baud 460800 write_flash --flash_size detect 0x0000 bootloader.bin 0x8000 partitions.bin 0xE000 boot_app0.bin 0x10000 firmware.bin 0xA50000 littlefs.bin
+          echo Flashing CombatLR $TAG factory image to %PORT%.
+          if exist "%OTA_DATA%" (
+            py -3 -m esptool --chip esp32s3 --port %PORT% --baud 460800 write_flash --flash_size detect 0x0000 "%BOOTLOADER%" 0x8000 "%PARTITIONS%" 0xE000 "%OTA_DATA%" 0x10000 "%FIRMWARE%" 0xA50000 "%FILESYSTEM%"
           ) else (
-            py -3 -m esptool --chip esp32s3 --port %PORT% --baud 460800 write_flash --flash_size detect 0x0000 bootloader.bin 0x8000 partitions.bin 0x10000 firmware.bin 0xA50000 littlefs.bin
+            py -3 -m esptool --chip esp32s3 --port %PORT% --baud 460800 write_flash --flash_size detect 0x0000 "%BOOTLOADER%" 0x8000 "%PARTITIONS%" 0x10000 "%FIRMWARE%" 0xA50000 "%FILESYSTEM%"
           )
           if errorlevel 1 (
             echo.
@@ -114,18 +119,18 @@ jobs:
           )
 
           echo.
-          echo CombatLR factory installation completed.
+          echo CombatLR $TAG factory installation completed.
           echo You can now reset the board.
           endlocal
           EOF
 
-          # Create a flat ZIP: its root contains flash.bat and the binary images.
+          # ZIP root contains only flash.bat and the tagged binary images.
           (
             cd "$PACKAGE_DIR"
             zip -j "$GITHUB_WORKSPACE/CombatLR-Firmware-v$VERSION-flash.zip" ./*
           )
 
-          # Keep the standalone update images as separate release assets.
+          # Publish the standalone firmware and filesystem update images too.
           cp "$BUILD_DIR/firmware.bin" "$GITHUB_WORKSPACE/CombatLR-Firmware-v$VERSION.bin"
           cp "$BUILD_DIR/littlefs.bin" "$GITHUB_WORKSPACE/CombatLR-Filesystem-v$VERSION.bin"
 
