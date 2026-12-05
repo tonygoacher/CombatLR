@@ -60,7 +60,7 @@ jobs:
           set -euo pipefail
 
           BUILD_DIR="Firmware/.pio/build/esp32s3_n16r8"
-          PACKAGE_DIR="release-package"
+          PACKAGE_DIR="$RUNNER_TEMP/factory-flash"
           mkdir -p "$PACKAGE_DIR"
 
           # Require every image needed to provision a blank ESP32-S3.
@@ -71,7 +71,7 @@ jobs:
             }
           done
 
-          cp "$BUILD_DIR/firmware.bin" "$PACKAGE_DIR/CombatLR-Firmware-v$VERSION.bin"
+          # The factory ZIP contains only the files needed for flashing.
           cp "$BUILD_DIR/bootloader.bin" "$PACKAGE_DIR/"
           cp "$BUILD_DIR/partitions.bin" "$PACKAGE_DIR/"
           cp "$BUILD_DIR/firmware.bin" "$PACKAGE_DIR/firmware.bin"
@@ -82,38 +82,6 @@ jobs:
           if [ -f "$BUILD_DIR/boot_app0.bin" ]; then
             cp "$BUILD_DIR/boot_app0.bin" "$PACKAGE_DIR/"
           fi
-
-          cat > "$PACKAGE_DIR/README.txt" <<EOF
-          CombatLR ESP32-S3 Factory Installation v$VERSION
-
-          This package is for a NEW or unprovisioned ESP32-S3 board.
-          It writes the bootloader, partition table, firmware and LittleFS
-          filesystem. It will overwrite the existing application and filesystem.
-
-          WINDOWS QUICK INSTALL
-            1. Install Python 3 if it is not already installed.
-            2. Connect the ESP32-S3 by USB.
-            3. Open a Command Prompt in this folder.
-            4. Run: flash.bat COMx
-               Replace COMx with the board's serial port, for example COM5.
-
-          The script installs esptool 4.8.1 if needed and flashes the images.
-
-          FLASH LAYOUT (ESP32-S3, 16 MB)
-            0x0000    Second-stage bootloader
-            0x8000    Partition table
-            0xE000    Initial OTA data (when boot_app0.bin is present)
-            0x10000   CombatLR application
-            0xA50000  LittleFS filesystem
-
-          For an existing CombatLR device, use only
-          CombatLR-Firmware-v$VERSION.bin for a firmware update.
-          Do NOT flash littlefs.bin during a normal firmware update:
-          doing so replaces the device's filesystem and user files.
-
-          Build environment: esp32s3_n16r8
-          Partition layout: Firmware/partitions.csv
-          EOF
 
           cat > "$PACKAGE_DIR/flash.bat" <<'EOF'
           @echo off
@@ -134,7 +102,6 @@ jobs:
 
           echo.
           echo Flashing CombatLR factory image to %PORT%.
-          echo This writes the firmware and LittleFS filesystem.
           if exist boot_app0.bin (
             py -3 -m esptool --chip esp32s3 --port %PORT% --baud 460800 write_flash --flash_size detect 0x0000 bootloader.bin 0x8000 partitions.bin 0xE000 boot_app0.bin 0x10000 firmware.bin 0xA50000 littlefs.bin
           ) else (
@@ -152,11 +119,15 @@ jobs:
           endlocal
           EOF
 
-          cd "$PACKAGE_DIR"
-          zip -r "../CombatLR-Firmware-v$VERSION-flash.zip" .
-          cd ..
-          cp "$BUILD_DIR/firmware.bin" "CombatLR-Firmware-v$VERSION.bin"
-          cp "$BUILD_DIR/littlefs.bin" "CombatLR-Filesystem-v$VERSION.bin"
+          # Create a flat ZIP: its root contains flash.bat and the binary images.
+          (
+            cd "$PACKAGE_DIR"
+            zip -j "$GITHUB_WORKSPACE/CombatLR-Firmware-v$VERSION-flash.zip" ./*
+          )
+
+          # Keep the standalone update images as separate release assets.
+          cp "$BUILD_DIR/firmware.bin" "$GITHUB_WORKSPACE/CombatLR-Firmware-v$VERSION.bin"
+          cp "$BUILD_DIR/littlefs.bin" "$GITHUB_WORKSPACE/CombatLR-Filesystem-v$VERSION.bin"
 
       - name: Find previous firmware tag
         id: previous
