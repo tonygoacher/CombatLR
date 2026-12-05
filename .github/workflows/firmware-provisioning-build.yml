@@ -39,9 +39,10 @@ jobs:
           fi
 
           VERSION="${TAG#firmware-v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "RELEASE_VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "Building factory package for tagged version $VERSION"
+          echo "Building factory package for $TAG"
 
       - name: Compile firmware
         working-directory: Firmware
@@ -51,13 +52,16 @@ jobs:
         working-directory: Firmware
         run: pio run -e esp32s3_n16r8 -t buildfs
 
-      - name: Prepare flash files
+      - name: Prepare versioned flash files
         shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
 
           BUILD_DIR="Firmware/.pio/build/esp32s3_n16r8"
           PACKAGE_DIR="$RUNNER_TEMP/factory-flash"
+          TAG="firmware-v$VERSION"
           mkdir -p "$PACKAGE_DIR"
 
           for image in firmware.bin bootloader.bin partitions.bin littlefs.bin; do
@@ -67,17 +71,17 @@ jobs:
             }
           done
 
-          # Keep only the files needed to flash a blank ESP32-S3.
-          cp "$BUILD_DIR/firmware.bin" "$PACKAGE_DIR/firmware.bin"
-          cp "$BUILD_DIR/bootloader.bin" "$PACKAGE_DIR/"
-          cp "$BUILD_DIR/partitions.bin" "$PACKAGE_DIR/"
-          cp "$BUILD_DIR/littlefs.bin" "$PACKAGE_DIR/littlefs.bin"
+          cp "$BUILD_DIR/bootloader.bin" "$PACKAGE_DIR/bootloader-$TAG.bin"
+          cp "$BUILD_DIR/partitions.bin" "$PACKAGE_DIR/partitions-$TAG.bin"
+          cp "$BUILD_DIR/firmware.bin" "$PACKAGE_DIR/CombatLR-Firmware-$TAG.bin"
+          cp "$BUILD_DIR/littlefs.bin" "$PACKAGE_DIR/CombatLR-Filesystem-$TAG.bin"
 
           if [ -f "$BUILD_DIR/boot_app0.bin" ]; then
-            cp "$BUILD_DIR/boot_app0.bin" "$PACKAGE_DIR/"
+            cp "$BUILD_DIR/boot_app0.bin" "$PACKAGE_DIR/boot_app0-$TAG.bin"
           fi
 
-          cat > "$PACKAGE_DIR/flash.bat" <<'EOF'
+          # Generate the installer with the exact versioned image filenames.
+          cat > "$PACKAGE_DIR/flash.bat" <<EOF
           @echo off
           setlocal
           if "%~1"=="" (
@@ -87,6 +91,12 @@ jobs:
           )
 
           set "PORT=%~1"
+          set "BOOTLOADER=bootloader-$TAG.bin"
+          set "PARTITIONS=partitions-$TAG.bin"
+          set "FIRMWARE=CombatLR-Firmware-$TAG.bin"
+          set "FILESYSTEM=CombatLR-Filesystem-$TAG.bin"
+          set "OTA_DATA=boot_app0-$TAG.bin"
+
           echo Installing esptool...
           py -3 -m pip install --quiet "esptool==4.8.1"
           if errorlevel 1 (
@@ -94,22 +104,22 @@ jobs:
             exit /b 1
           )
 
-          echo Flashing CombatLR factory image to %PORT%.
-          if exist boot_app0.bin (
-            py -3 -m esptool --chip esp32s3 --port %PORT% --baud 460800 write_flash --flash_size detect 0x0000 bootloader.bin 0x8000 partitions.bin 0xE000 boot_app0.bin 0x10000 firmware.bin 0xA50000 littlefs.bin
+          echo Flashing CombatLR $TAG factory image to %PORT%.
+          if exist "%OTA_DATA%" (
+            py -3 -m esptool --chip esp32s3 --port %PORT% --baud 460800 write_flash --flash_size detect 0x0000 "%BOOTLOADER%" 0x8000 "%PARTITIONS%" 0xE000 "%OTA_DATA%" 0x10000 "%FIRMWARE%" 0xA50000 "%FILESYSTEM%"
           ) else (
-            py -3 -m esptool --chip esp32s3 --port %PORT% --baud 460800 write_flash --flash_size detect 0x0000 bootloader.bin 0x8000 partitions.bin 0x10000 firmware.bin 0xA50000 littlefs.bin
+            py -3 -m esptool --chip esp32s3 --port %PORT% --baud 460800 write_flash --flash_size detect 0x0000 "%BOOTLOADER%" 0x8000 "%PARTITIONS%" 0x10000 "%FIRMWARE%" 0xA50000 "%FILESYSTEM%"
           )
           if errorlevel 1 (
             echo Flashing failed. Check the COM port and USB connection.
             exit /b 1
           )
 
-          echo CombatLR factory installation completed.
+          echo CombatLR $TAG factory installation completed.
           endlocal
           EOF
 
-      - name: Upload flat factory flash files
+      - name: Upload versioned factory flash files
         uses: actions/upload-artifact@v4
         with:
           name: CombatLR-Firmware-v${{ steps.version.outputs.version }}-flash
