@@ -68,6 +68,7 @@ namespace CombatLR.mobile.Pages
         private float _showPickupsWithin = 0.0f;
         private readonly SelectedGamePlanService _selectedGamePlan;
         private bool _hasLoadedSelectedProject;
+        private bool? _compactLayoutApplied;
 
         // The containing directory is the project. Its directory name is the
         // project name; it is also persisted in gameplan.json.
@@ -135,6 +136,70 @@ namespace CombatLR.mobile.Pages
                 PickupRadius = PickupRadiusEntry.Text,
                 ShowPickupsWithin = _showPickupsWithin
             });
+        }
+
+        // The editor keeps its side-by-side panels on phones. On shorter
+        // screens, reduce their vertical footprint so every control remains
+        // accessible without changing the map or its touch handling.
+        protected override void OnSizeAllocated(double width, double height)
+        {
+            base.OnSizeAllocated(width, height);
+
+            bool useCompactLayout = height < 760;
+            if (_compactLayoutApplied == useCompactLayout)
+                return;
+
+            _compactLayoutApplied = useCompactLayout;
+
+            GamePlanPanel.Padding = useCompactLayout ? new Thickness(5) : new Thickness(8);
+            GamePlanStack.Spacing = useCompactLayout ? 2 : 6;
+            GameObjectPanel.Padding = useCompactLayout ? new Thickness(5) : new Thickness(8);
+            GameObjectStack.Spacing = useCompactLayout ? 2 : 5;
+
+            double planButtonHeight = useCompactLayout ? 27 : 32;
+            double objectButtonHeight = useCompactLayout ? 27 : 34;
+            double buttonFontSize = useCompactLayout ? 11 : 13;
+
+            foreach (var button in new[]
+            {
+                NewButton, SaveButton, ShowPickupsWithinButton,
+                PickupAllocationButton, SetHomeButton
+            })
+            {
+                button.HeightRequest = planButtonHeight;
+                button.FontSize = buttonFontSize;
+            }
+
+            foreach (var button in new[]
+            {
+                AddObjectButton, DeleteObjectButton,
+                EditObjectButton, ShowAllObjectsButton
+            })
+            {
+                button.HeightRequest = objectButtonHeight;
+                button.FontSize = useCompactLayout ? 10 : 12;
+            }
+
+            GameDelayTimeEntry.HeightRequest = useCompactLayout ? 28 : 34;
+            PickupRadiusEntry.HeightRequest = useCompactLayout ? 28 : 34;
+            GameDelayTimeEntry.FontSize = useCompactLayout ? 12 : 13;
+            PickupRadiusEntry.FontSize = useCompactLayout ? 12 : 13;
+
+            StartDelayLabel.FontSize = useCompactLayout ? 11 : 12;
+            PickupRadiusLabel.FontSize = useCompactLayout ? 11 : 12;
+            PickupVisibilityLabel.FontSize = useCompactLayout ? 11 : 12;
+            StartDelayLabel.Margin = PickupRadiusLabel.Margin =
+                PickupVisibilityLabel.Margin = useCompactLayout
+                    ? new Thickness(0, 1, 0, 0)
+                    : new Thickness(0, 4, 0, 0);
+
+            GameObjectTypePicker.HeightRequest = useCompactLayout ? 27 : 32;
+            GameObjectTypePicker.FontSize = useCompactLayout ? 11 : 12;
+            PreviousZoneButton.HeightRequest = NextZoneButton.HeightRequest =
+                useCompactLayout ? 27 : 32;
+            PreviousZoneButton.WidthRequest = NextZoneButton.WidthRequest =
+                useCompactLayout ? 30 : 34;
+            CurrentObjectLabel.WidthRequest = useCompactLayout ? 38 : 42;
         }
 
         public GamePlanEditorPage(SelectedGamePlanService selectedGamePlan)
