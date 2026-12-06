@@ -11,7 +11,7 @@ public sealed class ZoneTimelinePage : ContentPage
 {
     private const float LeftMargin = 88f;
     private const float RightMargin = 28f;
-    private const float TopMargin = 42f;
+    private const float TopMargin = 12f;
     private const float RowHeight = 54f;
     private const float BarHeight = 30f;
     private const float AxisHeight = 44f;
@@ -122,12 +122,6 @@ public sealed class ZoneTimelinePage : ContentPage
         };
         Grid.SetColumn(toolbar, 1);
 
-        var hint = new Label
-        {
-            Text = "Select a blue zone or yellow transition to edit that zone. Use + / − to zoom; swipe horizontally or vertically to scroll.",
-            FontSize = 13,
-            TextColor = Color.FromArgb("#D0D8E0")
-        };
         var legend = new HorizontalStackLayout
         {
             Spacing = 16,
@@ -142,7 +136,6 @@ public sealed class ZoneTimelinePage : ContentPage
             RowDefinitions =
             {
                 new RowDefinition(GridLength.Auto),
-                new RowDefinition(GridLength.Auto),
                 new RowDefinition(GridLength.Star),
                 new RowDefinition(GridLength.Auto),
                 new RowDefinition(GridLength.Auto)
@@ -151,10 +144,9 @@ public sealed class ZoneTimelinePage : ContentPage
             BackgroundColor = Color.FromArgb("#101820")
         };
         layout.Add(header, 0, 0);
-        layout.Add(hint, 0, 1);
-        layout.Add(_horizontalScroll, 0, 2);
-        layout.Add(legend, 0, 3);
-        layout.Add(done, 0, 4);
+        layout.Add(_horizontalScroll, 0, 1);
+        layout.Add(legend, 0, 2);
+        layout.Add(done, 0, 3);
 
         Content = layout;
         Title = "Zone Timeline";
@@ -345,11 +337,6 @@ public sealed class ZoneTimelinePage : ContentPage
             var axisStartX = LeftMargin;
             var axisEndX = axisStartX + endMinute * ppm;
             var tickStep = ppm < 5 ? 10 : ppm < 12 ? 5 : 1;
-
-            canvas.FontColor = Color.FromArgb("#D0D8E0");
-            canvas.FontSize = 11;
-            canvas.DrawString("Elapsed time", LeftMargin, 4, 160, 24,
-                HorizontalAlignment.Left, VerticalAlignment.Center);
 
             for (var minute = 0; minute <= endMinute; minute += tickStep)
             {
