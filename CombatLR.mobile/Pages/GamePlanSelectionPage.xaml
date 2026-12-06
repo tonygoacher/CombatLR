@@ -23,12 +23,12 @@
                 VerticalOptions="Start"
                 Clicked="AboutButton_Clicked" />
 
-        <!-- Keep the selection controls reachable on short phone screens. -->
+        <!-- Use top-aligned content so the scroll offset remains stable on phones. -->
         <ScrollView Grid.Row="1"
                     VerticalScrollBarVisibility="Never"
                     HorizontalScrollBarVisibility="Never">
             <VerticalStackLayout Spacing="14"
-                                 VerticalOptions="Center"
+                                 VerticalOptions="Start"
                                  HorizontalOptions="Center"
                                  WidthRequest="300"
                                  Padding="0,20">
