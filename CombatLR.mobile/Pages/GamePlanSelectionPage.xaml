@@ -23,24 +23,31 @@
                 VerticalOptions="Start"
                 Clicked="AboutButton_Clicked" />
 
-        <VerticalStackLayout Grid.Row="1" Spacing="14"
-                             VerticalOptions="Center" HorizontalOptions="Center"
-                             WidthRequest="300">
-            <Label Text="GAME PLAN" TextColor="White" FontSize="14"
-                   FontAttributes="Bold" />
-            <Picker x:Name="ProjectPicker" Title="Choose a project"
-                    SelectedIndexChanged="ProjectPicker_SelectedIndexChanged"
-                    Focused="ProjectPicker_Focused"
-                    TextColor="White" BackgroundColor="#222222"
-                    ItemDisplayBinding="{Binding Name}" />
-            <Label x:Name="PlanInfoLabel" Text="Select a project to continue."
-                   TextColor="LightGray" FontSize="13" />
-            <Button x:Name="ContinueButton" Text="CONTINUE"
-                    FontSize="20" HeightRequest="64"
-                    IsEnabled="False" Clicked="ContinueButton_Clicked" />
-            <Button x:Name="RenameProjectButton" Text="RENAME PROJECT"
-                    FontSize="14" IsEnabled="False"
-                    Clicked="RenameProjectButton_Clicked" />
-        </VerticalStackLayout>
+        <!-- Keep the selection controls reachable on short phone screens. -->
+        <ScrollView Grid.Row="1"
+                    VerticalScrollBarVisibility="Never"
+                    HorizontalScrollBarVisibility="Never">
+            <VerticalStackLayout Spacing="14"
+                                 VerticalOptions="Center"
+                                 HorizontalOptions="Center"
+                                 WidthRequest="300"
+                                 Padding="0,20">
+                <Label Text="GAME PLAN" TextColor="White" FontSize="14"
+                       FontAttributes="Bold" />
+                <Picker x:Name="ProjectPicker" Title="Choose a project"
+                        SelectedIndexChanged="ProjectPicker_SelectedIndexChanged"
+                        Focused="ProjectPicker_Focused"
+                        TextColor="White" BackgroundColor="#222222"
+                        ItemDisplayBinding="{Binding Name}" />
+                <Label x:Name="PlanInfoLabel" Text="Select a project to continue."
+                       TextColor="LightGray" FontSize="13" />
+                <Button x:Name="ContinueButton" Text="CONTINUE"
+                        FontSize="20" HeightRequest="64"
+                        IsEnabled="False" Clicked="ContinueButton_Clicked" />
+                <Button x:Name="RenameProjectButton" Text="RENAME PROJECT"
+                        FontSize="14" IsEnabled="False"
+                        Clicked="RenameProjectButton_Clicked" />
+            </VerticalStackLayout>
+        </ScrollView>
     </Grid>
 </ContentPage>
