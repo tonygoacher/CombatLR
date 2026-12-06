@@ -122,7 +122,7 @@
             x:Name="GamePlanPanel"
             HorizontalOptions="Start"
             VerticalOptions="Center"
-            WidthRequest="135"
+            WidthRequest="150"
             Margin="8"
             Padding="8"
             BackgroundColor="#DD000000"
