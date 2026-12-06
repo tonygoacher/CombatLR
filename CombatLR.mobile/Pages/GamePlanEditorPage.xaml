@@ -186,68 +186,11 @@
                         Clicked="SaveGamePlan_Clicked" />
                 </Grid>
 
-                <Grid ColumnDefinitions="*,48" ColumnSpacing="3">
-                    <Label
-                        x:Name="StartDelayLabel"
-                        Grid.Column="0"
-                        Text="Delay (s)"
-                        TextColor="White"
-                        FontSize="12"
-                        VerticalTextAlignment="Center" />
-
-                    <Entry
-                        x:Name="GameDelayTimeEntry"
-                        Grid.Column="1"
-                        Text="0"
-                        Keyboard="Numeric"
-                        TextColor="White"
-                        BackgroundColor="#44000000"
-                        FontSize="13"
-                        HeightRequest="32"
-                        HorizontalTextAlignment="Center"
-                        VerticalOptions="Center"
-                        Placeholder="0"
-                        PlaceholderColor="LightGray"
-                        Margin="0" />
-                </Grid>
-
-                <Grid ColumnDefinitions="*,48" ColumnSpacing="3">
-                    <Label
-                        x:Name="PickupRadiusLabel"
-                        Grid.Column="0"
-                        Text="Radius (m)"
-                        TextColor="White"
-                        FontSize="12"
-                        VerticalTextAlignment="Center" />
-
-                    <Entry
-                        x:Name="PickupRadiusEntry"
-                        Grid.Column="1"
-                        Text="2"
-                        Keyboard="Numeric"
-                        TextColor="White"
-                        BackgroundColor="#44000000"
-                        FontSize="13"
-                        HeightRequest="32"
-                        HorizontalTextAlignment="Center"
-                        VerticalOptions="Center"
-                        Placeholder="2"
-                        PlaceholderColor="LightGray"
-                        Margin="0" />
-                </Grid>
-
-                <Label
-                    x:Name="PickupVisibilityLabel"
-                    Text="Pickup Visibility"
-                    TextColor="White"
-                    FontSize="12"
-                    Margin="0" />
-
                 <Button
-                    x:Name="ShowPickupsWithinButton"
-                    Text="Automatic"
+                    x:Name="GamePlanSettingsButton"
+                    Text="Settings"
                     Style="{StaticResource PanelButton}"
-                    Clicked="EditShowPickupsWithin_Clicked" />
+                    Clicked="EditGamePlanSettings_Clicked" />
 
                 <Button
                     x:Name="PickupAllocationButton"
