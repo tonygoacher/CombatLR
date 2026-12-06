@@ -10,6 +10,7 @@ public partial class GamePlanSelectionPage : ContentPage
 #if ANDROID
     private readonly AndroidSafStorageService _saf = new();
     private Android.Net.Uri? _treeUri;
+    private bool _folderPickerInProgress;
 #endif
 
     public GamePlanSelectionPage(SelectedGamePlanService selectedPlan)
@@ -17,7 +18,6 @@ public partial class GamePlanSelectionPage : ContentPage
         InitializeComponent();
         _selectedPlan = selectedPlan;
         ProjectPicker.ItemsSource = _projects;
-        RefreshProjects();
     }
 
     protected override void OnAppearing()
@@ -32,7 +32,7 @@ public partial class GamePlanSelectionPage : ContentPage
         await DisplayAlert("About CombatLR", $"CombatLR Mobile\nVersion {version}", "OK");
     }
 
-    private void RefreshProjects()
+    private async void RefreshProjects()
     {
         try
         {
@@ -44,15 +44,16 @@ public partial class GamePlanSelectionPage : ContentPage
                 return;
             }
 
-            var rootUri = _saf.GetTreeRootUri(_treeUri);
-            var folderName = _saf.GetDisplayName(rootUri);
-            if (!string.Equals(folderName, "CombatLR", StringComparison.OrdinalIgnoreCase))
+            var documentsUri = _saf.GetTreeRootUri(_treeUri);
+            var documentsName = _saf.GetDisplayName(documentsUri);
+            if (!string.Equals(documentsName, "Documents", StringComparison.OrdinalIgnoreCase))
             {
-                PlanInfoLabel.Text =
-                    "The selected folder is not named CombatLR. Select Documents/CombatLR.";
-                SetProjectControls(false);
+                SetNoFolderSelected();
                 return;
             }
+
+            var rootUri = _saf.GetOrCreateDirectory(_treeUri, documentsUri, "CombatLR");
+            await EnsureExampleProjectAsync(_treeUri, rootUri);
 
             _projects.Clear();
             foreach (var directory in _saf.GetChildren(_treeUri, rootUri)
@@ -96,16 +97,13 @@ public partial class GamePlanSelectionPage : ContentPage
                 ? "No valid projects found. Each project must contain map.bmp and map.json."
                 : $"{_projects.Count} project(s) available.";
             UpdateSelectionButtons();
-            RefreshButton.IsEnabled = true;
-#if ANDROID
-            RefreshButton.Text = "REFRESH PROJECTS";
-#endif
+            ProjectPicker.Title = "Choose a project";
+            PlanInfoLabel.IsVisible = true;
         }
         catch (Exception ex)
         {
             PlanInfoLabel.Text = $"Could not discover projects:\n{ex.Message}";
             SetProjectControls(false);
-            RefreshButton.IsEnabled = true;
         }
     }
 
@@ -113,11 +111,9 @@ public partial class GamePlanSelectionPage : ContentPage
     {
         _projects.Clear();
         ProjectPicker.ItemsSource = null;
-        PlanInfoLabel.Text =
-            "Select your existing Documents/CombatLR folder to grant CombatLR access to your projects.";
+        PlanInfoLabel.IsVisible = false;
+        ProjectPicker.Title = "Tap to select Documents folder";
         SetProjectControls(false);
-        RefreshButton.IsEnabled = true;
-        RefreshButton.Text = "SELECT COMBATLR FOLDER";
     }
 
     private void SetProjectControls(bool enabled)
@@ -145,7 +141,6 @@ public partial class GamePlanSelectionPage : ContentPage
 
         ContinueButton.IsEnabled = false;
         RenameProjectButton.IsEnabled = false;
-        RefreshButton.IsEnabled = false;
         try
         {
             PlanInfoLabel.Text = $"Loading {selected.Name}...";
@@ -168,7 +163,6 @@ public partial class GamePlanSelectionPage : ContentPage
         finally
         {
             UpdateSelectionButtons();
-            RefreshButton.IsEnabled = true;
         }
     }
 
@@ -267,39 +261,85 @@ public partial class GamePlanSelectionPage : ContentPage
         return true;
     }
 
-    private async void RefreshButton_Clicked(object? sender, EventArgs e)
+    private async Task EnsureExampleProjectAsync(
+        Android.Net.Uri treeUri,
+        Android.Net.Uri combatLrUri)
     {
-#if ANDROID
-        if (_saf.GetGrantedTreeUri() is null)
+        // Never add sample content to a folder that already contains user data.
+        if (_saf.GetChildren(treeUri, combatLrUri).Count != 0)
+            return;
+
+        var exampleUri = _saf.CreateDirectory(combatLrUri, "Example");
+        string[] exampleFiles =
+        {
+            "Example/README.md",
+            "Example/map.bmp",
+            "Example/map.json",
+            "Example/gameplan.json"
+        };
+
+        foreach (var assetName in exampleFiles)
         {
             try
             {
-                var selectedTree = await MainActivity.PickCombatLRFolderAsync();
-                if (selectedTree is null)
-                    return;
-
-                var rootUri = _saf.GetTreeRootUri(selectedTree);
-                var folderName = _saf.GetDisplayName(rootUri);
-                if (!string.Equals(folderName, "CombatLR", StringComparison.OrdinalIgnoreCase))
-                {
-                    await DisplayAlert(
-                        "Choose CombatLR",
-                        "Please select the existing Documents/CombatLR folder, not its parent Documents folder or an individual project.",
-                        "OK");
-                    return;
-                }
-
-                _saf.StoreGrantedTreeUri(selectedTree);
+                await using var source = await FileSystem.OpenAppPackageFileAsync(assetName);
+                var fileName = Path.GetFileName(assetName);
+                var mimeType = fileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+                    ? "application/json"
+                    : fileName.EndsWith(".bmp", StringComparison.OrdinalIgnoreCase)
+                        ? "image/bmp"
+                        : "text/markdown";
+                var destination = _saf.CreateFile(exampleUri, mimeType, fileName);
+                await using var target = _saf.OpenWrite(destination);
+                await source.CopyToAsync(target);
             }
-            catch (Exception ex)
+            catch (FileNotFoundException)
             {
-                await DisplayAlert("Storage Access",
-                    $"Could not access the selected folder.\n\n{ex.Message}", "OK");
-                return;
+                // The example project is intentionally populated by maintainers.
+                // Copy only assets that are present in the app package.
             }
         }
+    }
+
+    private async void ProjectPicker_Focused(object? sender, FocusEventArgs e)
+    {
+#if ANDROID
+        if (_saf.GetGrantedTreeUri() is not null || _folderPickerInProgress)
+            return;
+
+        _folderPickerInProgress = true;
+        ProjectPicker.Unfocus();
+        try
+        {
+            var selectedTree = await MainActivity.PickCombatLRFolderAsync();
+            if (selectedTree is null)
+                return;
+
+            var rootUri = _saf.GetTreeRootUri(selectedTree);
+            var folderName = _saf.GetDisplayName(rootUri);
+            if (!string.Equals(folderName, "Documents", StringComparison.OrdinalIgnoreCase))
+            {
+                await DisplayAlert(
+                    "Choose Documents",
+                    "Please select the Documents folder, not the CombatLR folder or an individual project.",
+                    "OK");
+                return;
+            }
+
+            _saf.StoreGrantedTreeUri(selectedTree);
+            _treeUri = selectedTree;
+            RefreshProjects();
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Storage Access",
+                $"Could not access the selected folder.\n\n{ex.Message}", "OK");
+        }
+        finally
+        {
+            _folderPickerInProgress = false;
+        }
 #endif
-        RefreshProjects();
     }
 
     private sealed record ProjectOption(string Name, string Directory)

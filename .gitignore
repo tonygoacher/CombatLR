@@ -1,6 +1,7 @@
 obj/
 bin/
 .vs/
+*.csproj.user
 Electronics/*.txt
 Electronics/*.mop
 

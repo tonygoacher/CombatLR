@@ -1,0 +1,369 @@
+{
+  "version": 24,
+  "projectName": "Estatemain",
+  "gameDelayTime": 30,
+  "pickupRadius": 10,
+  "showPickupsWithin": 50,
+  "zonePercentages": [
+    {
+      "zone": 0,
+      "allocationPercentage": 50,
+      "healthPercentage": 10,
+      "ammoPercentage": 65,
+      "weaponPercentage": 20
+    }
+  ],
+  "home": {
+    "latitude": 53.55075063983786,
+    "longitude": -1.9994074136255462
+  },
+  "zones": [
+    {
+      "eastMetres": 50.12577837648245,
+      "northMetres": 81.3162255710643,
+      "radiusMetres": 101,
+      "startTime": 0,
+      "lifespanSeconds": 300,
+      "pickups": [
+        {
+          "eastMetres": 101.73478659320928,
+          "northMetres": 102.99950362455722,
+          "type": 2,
+          "spawnTimeSeconds": 10,
+          "lifespanSeconds": 0,
+          "id": 0
+        },
+        {
+          "eastMetres": 97.75368572937705,
+          "northMetres": 117.27204308351416,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 1
+        },
+        {
+          "eastMetres": -7.381167592291384,
+          "northMetres": 25.955199326408096,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 2
+        },
+        {
+          "eastMetres": 86.84325458034348,
+          "northMetres": 97.23897500467969,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 3
+        },
+        {
+          "eastMetres": 65.75016482140434,
+          "northMetres": 90.06575798754827,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 4
+        },
+        {
+          "eastMetres": 49.37487944217251,
+          "northMetres": 81.92584615850538,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 5
+        },
+        {
+          "eastMetres": 31.53406264790328,
+          "northMetres": 11.899942635722764,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 6
+        },
+        {
+          "eastMetres": 54.35754611196617,
+          "northMetres": 16.78771227438295,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 7
+        },
+        {
+          "eastMetres": 74.55261390670911,
+          "northMetres": 25.24577934894618,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 8
+        },
+        {
+          "eastMetres": 95.8443939706657,
+          "northMetres": 31.56624927660688,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 9
+        },
+        {
+          "eastMetres": 115.53830659022772,
+          "northMetres": 39.60364618281077,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 10
+        },
+        {
+          "eastMetres": 140.70637280650854,
+          "northMetres": 49.85786867858392,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 11
+        },
+        {
+          "eastMetres": 136.65017566386246,
+          "northMetres": 65.99190242379278,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 12
+        },
+        {
+          "eastMetres": 104.20271278662358,
+          "northMetres": -30.058783802649305,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 13
+        },
+        {
+          "eastMetres": 76.32088394133085,
+          "northMetres": -37.663671095739126,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 14
+        },
+        {
+          "eastMetres": 46.75419475665716,
+          "northMetres": -50.3889924350984,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 15
+        },
+        {
+          "eastMetres": -4.4315041106612005,
+          "northMetres": -11.156134888587525,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 16
+        },
+        {
+          "eastMetres": -3.0320937354793878,
+          "northMetres": 14.99443497989716,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 17
+        },
+        {
+          "eastMetres": -13.759300576457015,
+          "northMetres": 38.40598996758862,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 18
+        },
+        {
+          "eastMetres": -25.959271129019275,
+          "northMetres": 62.01000085115888,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 19
+        },
+        {
+          "eastMetres": 14.298229525719448,
+          "northMetres": 7.455278498984731,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 20
+        },
+        {
+          "eastMetres": 127.9433747889664,
+          "northMetres": -25.250628764812333,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 21
+        },
+        {
+          "eastMetres": 141.066084779311,
+          "northMetres": 9.72229396689758,
+          "type": 0,
+          "spawnTimeSeconds": 100,
+          "lifespanSeconds": 0,
+          "id": 37
+        },
+        {
+          "eastMetres": 87.6850734290934,
+          "northMetres": 29.304102268064877,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 38
+        },
+        {
+          "eastMetres": 130.9110745091225,
+          "northMetres": 82.92192140369188,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 300,
+          "id": 39
+        }
+      ]
+    },
+    {
+      "eastMetres": 63.05479562759181,
+      "northMetres": 3.208633254330563,
+      "radiusMetres": 65,
+      "startTime": 240,
+      "lifespanSeconds": 600,
+      "pickups": [
+        {
+          "eastMetres": 102.44928700677033,
+          "northMetres": 30.89080023784354,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 22
+        },
+        {
+          "eastMetres": 68.54855385947579,
+          "northMetres": 39.26652133274914,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 23
+        },
+        {
+          "eastMetres": 26.723570666554963,
+          "northMetres": 15.56069171761958,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 24
+        },
+        {
+          "eastMetres": 34.76623048821341,
+          "northMetres": -28.60674301072158,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 25
+        },
+        {
+          "eastMetres": 69.50464089958247,
+          "northMetres": -41.542814451982004,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 26
+        },
+        {
+          "eastMetres": 99.14259918687875,
+          "northMetres": -37.07403007041073,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 27
+        },
+        {
+          "eastMetres": 105.1601916432667,
+          "northMetres": -11.69917805235013,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 28
+        },
+        {
+          "eastMetres": 63.42278914855674,
+          "northMetres": -13.34454470193517,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 29
+        },
+        {
+          "eastMetres": 14.287310430600742,
+          "northMetres": -14.753993805599823,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 30
+        },
+        {
+          "eastMetres": 70.13575198190857,
+          "northMetres": 8.085389109748707,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 31
+        },
+        {
+          "eastMetres": 42.282819023017915,
+          "northMetres": 46.380623356944625,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 32
+        },
+        {
+          "eastMetres": 114.05018561742195,
+          "northMetres": 8.721064250279664,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 33
+        }
+      ]
+    },
+    {
+      "eastMetres": 54.02604103441673,
+      "northMetres": -27.831562007305447,
+      "radiusMetres": 30,
+      "startTime": 720,
+      "lifespanSeconds": 10000020,
+      "pickups": [
+        {
+          "eastMetres": 62.594156992743535,
+          "northMetres": -36.872620052628,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 34
+        },
+        {
+          "eastMetres": 40.40077135635293,
+          "northMetres": -38.97364239597124,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 35
+        },
+        {
+          "eastMetres": 46.04031836658898,
+          "northMetres": -14.766528891732591,
+          "type": 3,
+          "spawnTimeSeconds": 0,
+          "lifespanSeconds": 0,
+          "id": 36
+        }
+      ]
+    }
+  ]
+}
