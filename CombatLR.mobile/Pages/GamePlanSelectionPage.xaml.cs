@@ -44,15 +44,18 @@ public partial class GamePlanSelectionPage : ContentPage
                 return;
             }
 
-            var rootUri = _saf.GetTreeRootUri(_treeUri);
-            var folderName = _saf.GetDisplayName(rootUri);
-            if (!string.Equals(folderName, "CombatLR", StringComparison.OrdinalIgnoreCase))
+            var documentsUri = _saf.GetTreeRootUri(_treeUri);
+            var documentsName = _saf.GetDisplayName(documentsUri);
+            if (!string.Equals(documentsName, "Documents", StringComparison.OrdinalIgnoreCase))
             {
                 PlanInfoLabel.Text =
-                    "The selected folder is not named CombatLR. Select Documents/CombatLR.";
+                    "Select the Documents folder. CombatLR will create its own folder inside it.";
                 SetProjectControls(false);
                 return;
             }
+
+            var rootUri = _saf.GetOrCreateDirectory(_treeUri, documentsUri, "CombatLR");
+            await EnsureExampleProjectAsync(_treeUri, rootUri);
 
             _projects.Clear();
             foreach (var directory in _saf.GetChildren(_treeUri, rootUri)
@@ -114,7 +117,7 @@ public partial class GamePlanSelectionPage : ContentPage
         _projects.Clear();
         ProjectPicker.ItemsSource = null;
         PlanInfoLabel.Text =
-            "Select your existing Documents/CombatLR folder to grant CombatLR access to your projects.";
+            "Select your Documents folder. CombatLR will create Documents/CombatLR and add an Example folder if it is empty.";
         SetProjectControls(false);
         RefreshButton.IsEnabled = true;
         RefreshButton.Text = "SELECT COMBATLR FOLDER";
@@ -267,6 +270,46 @@ public partial class GamePlanSelectionPage : ContentPage
         return true;
     }
 
+    private async Task EnsureExampleProjectAsync(
+        Android.Net.Uri treeUri,
+        Android.Net.Uri combatLrUri)
+    {
+        // Never add sample content to a folder that already contains user data.
+        if (_saf.GetChildren(treeUri, combatLrUri).Count != 0)
+            return;
+
+        var exampleUri = _saf.CreateDirectory(combatLrUri, "Example");
+        string[] exampleFiles =
+        {
+            "Example/README.md",
+            "Example/map.bmp",
+            "Example/map.json",
+            "Example/gameplan.json"
+        };
+
+        foreach (var assetName in exampleFiles)
+        {
+            try
+            {
+                await using var source = await FileSystem.OpenAppPackageFileAsync(assetName);
+                var fileName = Path.GetFileName(assetName);
+                var mimeType = fileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+                    ? "application/json"
+                    : fileName.EndsWith(".bmp", StringComparison.OrdinalIgnoreCase)
+                        ? "image/bmp"
+                        : "text/markdown";
+                var destination = _saf.CreateFile(exampleUri, mimeType, fileName);
+                await using var target = _saf.OpenWrite(destination);
+                await source.CopyToAsync(target);
+            }
+            catch (FileNotFoundException)
+            {
+                // The example project is intentionally populated by maintainers.
+                // Copy only assets that are present in the app package.
+            }
+        }
+    }
+
     private async void RefreshButton_Clicked(object? sender, EventArgs e)
     {
 #if ANDROID
@@ -280,11 +323,11 @@ public partial class GamePlanSelectionPage : ContentPage
 
                 var rootUri = _saf.GetTreeRootUri(selectedTree);
                 var folderName = _saf.GetDisplayName(rootUri);
-                if (!string.Equals(folderName, "CombatLR", StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(folderName, "Documents", StringComparison.OrdinalIgnoreCase))
                 {
                     await DisplayAlert(
-                        "Choose CombatLR",
-                        "Please select the existing Documents/CombatLR folder, not its parent Documents folder or an individual project.",
+                        "Choose Documents",
+                        "Please select the Documents folder, not the CombatLR folder or an individual project.",
                         "OK");
                     return;
                 }
