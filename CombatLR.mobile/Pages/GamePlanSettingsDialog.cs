@@ -61,7 +61,7 @@ public sealed class GamePlanSettingsDialog : ContentPage
         {
             Spacing = 6,
             HorizontalOptions = LayoutOptions.Fill,
-            Children = { _visibilityPicker, _visibilityDistanceEntry }
+            Children = { _visibilityPicker, _visibilityDistanceEntry, visibilityUnitsLabel }
         };
 
         var settingsGrid = new Grid
