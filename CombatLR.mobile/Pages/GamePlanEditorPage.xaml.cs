@@ -145,20 +145,20 @@ namespace CombatLR.mobile.Pages
         {
             base.OnSizeAllocated(width, height);
 
-            bool useCompactLayout = height < 760;
+            bool useCompactLayout = width < 600 || height < 680;
             if (_compactLayoutApplied == useCompactLayout)
                 return;
 
             _compactLayoutApplied = useCompactLayout;
 
-            GamePlanPanel.Padding = useCompactLayout ? new Thickness(5) : new Thickness(8);
-            GamePlanStack.Spacing = useCompactLayout ? 2 : 6;
+            GamePlanPanel.Padding = useCompactLayout ? new Thickness(4) : new Thickness(8);
+            GamePlanStack.Spacing = useCompactLayout ? 1 : 6;
             GameObjectPanel.Padding = useCompactLayout ? new Thickness(5) : new Thickness(8);
             GameObjectStack.Spacing = useCompactLayout ? 2 : 5;
 
-            double planButtonHeight = useCompactLayout ? 27 : 32;
+            double planButtonHeight = useCompactLayout ? 22 : 32;
             double objectButtonHeight = useCompactLayout ? 27 : 34;
-            double buttonFontSize = useCompactLayout ? 11 : 13;
+            double buttonFontSize = useCompactLayout ? 10 : 13;
 
             foreach (var button in new[]
             {
@@ -180,20 +180,20 @@ namespace CombatLR.mobile.Pages
                 button.FontSize = useCompactLayout ? 10 : 12;
             }
 
-            GameDelayTimeEntry.HeightRequest = useCompactLayout ? 28 : 34;
-            PickupRadiusEntry.HeightRequest = useCompactLayout ? 28 : 34;
-            GameDelayTimeEntry.FontSize = useCompactLayout ? 12 : 13;
-            PickupRadiusEntry.FontSize = useCompactLayout ? 12 : 13;
+            GameDelayTimeEntry.HeightRequest = useCompactLayout ? 23 : 34;
+            PickupRadiusEntry.HeightRequest = useCompactLayout ? 23 : 34;
+            GameDelayTimeEntry.FontSize = useCompactLayout ? 10 : 13;
+            PickupRadiusEntry.FontSize = useCompactLayout ? 10 : 13;
 
-            StartDelayLabel.FontSize = useCompactLayout ? 11 : 12;
-            PickupRadiusLabel.FontSize = useCompactLayout ? 11 : 12;
-            PickupVisibilityLabel.FontSize = useCompactLayout ? 11 : 12;
+            StartDelayLabel.FontSize = useCompactLayout ? 10 : 12;
+            PickupRadiusLabel.FontSize = useCompactLayout ? 10 : 12;
+            PickupVisibilityLabel.FontSize = useCompactLayout ? 10 : 12;
             StartDelayLabel.Margin = PickupRadiusLabel.Margin =
                 PickupVisibilityLabel.Margin = useCompactLayout
-                    ? new Thickness(0, 1, 0, 0)
+                    ? new Thickness(0)
                     : new Thickness(0, 4, 0, 0);
 
-            GameObjectTypePicker.HeightRequest = useCompactLayout ? 27 : 32;
+            GameObjectTypePicker.HeightRequest = useCompactLayout ? 24 : 32;
             GameObjectTypePicker.FontSize = useCompactLayout ? 11 : 12;
             PreviousZoneButton.HeightRequest = NextZoneButton.HeightRequest =
                 useCompactLayout ? 27 : 32;
