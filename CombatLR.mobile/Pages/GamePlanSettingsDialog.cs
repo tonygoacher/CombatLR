@@ -51,19 +51,58 @@ public sealed class GamePlanSettingsDialog : ContentPage
         var saveButton = new Button { Text = "OK" };
         saveButton.Clicked += SaveClicked;
 
+        _delayEntry.WidthRequest = 110;
+        _radiusEntry.WidthRequest = 110;
+        _visibilityPicker.WidthRequest = 140;
+        _visibilityDistanceEntry.WidthRequest = 90;
+        _visibilityDistanceEntry.Placeholder = "Metres";
+
+        var visibilityControls = new HorizontalStackLayout
+        {
+            Spacing = 6,
+            HorizontalOptions = LayoutOptions.Fill,
+            Children = { _visibilityPicker, _visibilityDistanceEntry }
+        };
+
+        var settingsGrid = new Grid
+        {
+            ColumnSpacing = 12,
+            RowSpacing = 8,
+            ColumnDefinitions =
+            {
+                new ColumnDefinition { Width = new GridLength(145) },
+                new ColumnDefinition { Width = GridLength.Star }
+            },
+            RowDefinitions =
+            {
+                new RowDefinition { Height = GridLength.Auto },
+                new RowDefinition { Height = GridLength.Auto },
+                new RowDefinition { Height = GridLength.Auto }
+            }
+        };
+
+        void AddSettingRow(string label, View control, int row)
+        {
+            settingsGrid.Add(new Label
+            {
+                Text = label,
+                TextColor = Colors.White,
+                VerticalTextAlignment = TextAlignment.Center
+            }, 0, row);
+            settingsGrid.Add(control, 1, row);
+        }
+
+        AddSettingRow("Start Delay (seconds)", _delayEntry, 0);
+        AddSettingRow("Pickup Radius (metres)", _radiusEntry, 1);
+        AddSettingRow("Pickup Visibility", visibilityControls, 2);
+
         var content = new VerticalStackLayout
         {
-            Spacing = 10,
+            Spacing = 14,
             Padding = 16,
             Children =
             {
-                new Label { Text = "Start Delay (seconds)", TextColor = Colors.White },
-                _delayEntry,
-                new Label { Text = "Pickup Radius (metres)", TextColor = Colors.White },
-                _radiusEntry,
-                new Label { Text = "Pickup Visibility", TextColor = Colors.White },
-                _visibilityPicker,
-                _visibilityDistanceEntry,
+                settingsGrid,
                 new HorizontalStackLayout
                 {
                     Spacing = 10,
