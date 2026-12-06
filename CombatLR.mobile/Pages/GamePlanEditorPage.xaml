@@ -186,11 +186,11 @@
                         Clicked="SaveGamePlan_Clicked" />
                 </Grid>
 
-                <Grid ColumnDefinitions="*,64" ColumnSpacing="4">
+                <Grid ColumnDefinitions="*,52" ColumnSpacing="4">
                     <Label
                         x:Name="StartDelayLabel"
                         Grid.Column="0"
-                        Text="Start Delay (s)"
+                        Text="Delay (s)"
                         TextColor="White"
                         FontSize="12"
                         VerticalTextAlignment="Center" />
@@ -215,7 +215,7 @@
                     <Label
                         x:Name="PickupRadiusLabel"
                         Grid.Column="0"
-                        Text="Pickup Radius (m)"
+                        Text="Radius (m)"
                         TextColor="White"
                         FontSize="12"
                         VerticalTextAlignment="Center" />
