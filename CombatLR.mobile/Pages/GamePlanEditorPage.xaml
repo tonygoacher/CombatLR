@@ -205,7 +205,6 @@
                         FontSize="13"
                         HeightRequest="23"
                         MinimumHeightRequest="0"
-                        Padding="0"
                         HorizontalTextAlignment="Center"
                         VerticalOptions="Center"
                         Placeholder="0"
