@@ -47,9 +47,7 @@ public partial class GamePlanSelectionPage : ContentPage
             var documentsName = _saf.GetDisplayName(documentsUri);
             if (!string.Equals(documentsName, "Documents", StringComparison.OrdinalIgnoreCase))
             {
-                PlanInfoLabel.Text =
-                    "Select the Documents folder. CombatLR will create its own folder inside it.";
-                SetProjectControls(false);
+                SetNoFolderSelected();
                 return;
             }
 
@@ -98,16 +96,13 @@ public partial class GamePlanSelectionPage : ContentPage
                 ? "No valid projects found. Each project must contain map.bmp and map.json."
                 : $"{_projects.Count} project(s) available.";
             UpdateSelectionButtons();
-            RefreshButton.IsEnabled = true;
-#if ANDROID
-            RefreshButton.Text = "REFRESH PROJECTS";
-#endif
+            ProjectPicker.Title = "Choose a project";
+            PlanInfoLabel.IsVisible = true;
         }
         catch (Exception ex)
         {
             PlanInfoLabel.Text = $"Could not discover projects:\n{ex.Message}";
             SetProjectControls(false);
-            RefreshButton.IsEnabled = true;
         }
     }
 
@@ -115,11 +110,9 @@ public partial class GamePlanSelectionPage : ContentPage
     {
         _projects.Clear();
         ProjectPicker.ItemsSource = null;
-        PlanInfoLabel.Text =
-            "Select your Documents folder. CombatLR will create Documents/CombatLR and add an Example folder if it is empty.";
+        PlanInfoLabel.IsVisible = false;
+        ProjectPicker.Title = "Tap to select Documents folder";
         SetProjectControls(false);
-        RefreshButton.IsEnabled = true;
-        RefreshButton.Text = "SELECT DOCUMENTS FOLDER";
     }
 
     private void SetProjectControls(bool enabled)
@@ -147,7 +140,6 @@ public partial class GamePlanSelectionPage : ContentPage
 
         ContinueButton.IsEnabled = false;
         RenameProjectButton.IsEnabled = false;
-        RefreshButton.IsEnabled = false;
         try
         {
             PlanInfoLabel.Text = $"Loading {selected.Name}...";
@@ -309,39 +301,39 @@ public partial class GamePlanSelectionPage : ContentPage
         }
     }
 
-    private async void RefreshButton_Clicked(object? sender, EventArgs e)
+    private async void ProjectPicker_Focused(object? sender, FocusEventArgs e)
     {
 #if ANDROID
-        if (_saf.GetGrantedTreeUri() is null)
+        if (_saf.GetGrantedTreeUri() is not null)
+            return;
+
+        try
         {
-            try
-            {
-                var selectedTree = await MainActivity.PickCombatLRFolderAsync();
-                if (selectedTree is null)
-                    return;
+            var selectedTree = await MainActivity.PickCombatLRFolderAsync();
+            if (selectedTree is null)
+                return;
 
-                var rootUri = _saf.GetTreeRootUri(selectedTree);
-                var folderName = _saf.GetDisplayName(rootUri);
-                if (!string.Equals(folderName, "Documents", StringComparison.OrdinalIgnoreCase))
-                {
-                    await DisplayAlert(
-                        "Choose Documents",
-                        "Please select the Documents folder, not the CombatLR folder or an individual project.",
-                        "OK");
-                    return;
-                }
-
-                _saf.StoreGrantedTreeUri(selectedTree);
-            }
-            catch (Exception ex)
+            var rootUri = _saf.GetTreeRootUri(selectedTree);
+            var folderName = _saf.GetDisplayName(rootUri);
+            if (!string.Equals(folderName, "Documents", StringComparison.OrdinalIgnoreCase))
             {
-                await DisplayAlert("Storage Access",
-                    $"Could not access the selected folder.\n\n{ex.Message}", "OK");
+                await DisplayAlert(
+                    "Choose Documents",
+                    "Please select the Documents folder, not the CombatLR folder or an individual project.",
+                    "OK");
                 return;
             }
+
+            _saf.StoreGrantedTreeUri(selectedTree);
+            _treeUri = selectedTree;
+            RefreshProjects();
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Storage Access",
+                $"Could not access the selected folder.\\n\\n{ex.Message}", "OK");
         }
 #endif
-        RefreshProjects();
     }
 
     private sealed record ProjectOption(string Name, string Directory)
