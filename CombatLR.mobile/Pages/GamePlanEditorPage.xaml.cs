@@ -180,8 +180,8 @@ namespace CombatLR.mobile.Pages
                 button.FontSize = useCompactLayout ? 10 : 12;
             }
 
-            GameDelayTimeEntry.HeightRequest = useCompactLayout ? 23 : 34;
-            PickupRadiusEntry.HeightRequest = useCompactLayout ? 23 : 34;
+            GameDelayTimeEntry.HeightRequest = useCompactLayout ? 32 : 34;
+            PickupRadiusEntry.HeightRequest = useCompactLayout ? 32 : 34;
             GameDelayTimeEntry.FontSize = useCompactLayout ? 10 : 13;
             PickupRadiusEntry.FontSize = useCompactLayout ? 10 : 13;
 
