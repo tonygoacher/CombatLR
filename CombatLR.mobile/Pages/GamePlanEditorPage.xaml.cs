@@ -153,14 +153,14 @@ namespace CombatLR.mobile.Pages
 
             _compactLayoutApplied = useCompactLayout;
 
-            GamePlanPanel.Padding = useCompactLayout ? new Thickness(4) : new Thickness(8);
-            GamePlanStack.Spacing = useCompactLayout ? 1 : 6;
+            GamePlanPanel.Padding = useCompactLayout ? new Thickness(6) : new Thickness(8);
+            GamePlanStack.Spacing = useCompactLayout ? 4 : 6;
             GameObjectPanel.Padding = useCompactLayout ? new Thickness(5) : new Thickness(8);
             GameObjectStack.Spacing = useCompactLayout ? 2 : 5;
 
-            double planButtonHeight = useCompactLayout ? 22 : 32;
+            double planButtonHeight = useCompactLayout ? 28 : 32;
             double objectButtonHeight = useCompactLayout ? 27 : 34;
-            double buttonFontSize = useCompactLayout ? 10 : 13;
+            double buttonFontSize = useCompactLayout ? 11 : 13;
 
             foreach (var button in new[]
             {
