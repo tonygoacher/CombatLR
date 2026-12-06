@@ -124,7 +124,7 @@ public sealed class ZoneTimelinePage : ContentPage
 
         var hint = new Label
         {
-            Text = "Select a blue zone or yellow transition to edit that zone. Use + / − to zoom; swipe horizontally to scroll.",
+            Text = "Select a blue zone or yellow transition to edit that zone. Use + / − to zoom; swipe horizontally or vertically to scroll.",
             FontSize = 13,
             TextColor = Color.FromArgb("#D0D8E0")
         };
