@@ -45,6 +45,12 @@ public sealed class GamePlanSettingsDialog : ContentPage
         _visibilityPicker.SelectedIndexChanged += (_, _) =>
             _visibilityDistanceEntry.IsEnabled = _visibilityPicker.SelectedIndex == 2;
 
+        var cancelButton = new Button { Text = "Cancel" };
+        cancelButton.Clicked += CancelClicked;
+
+        var saveButton = new Button { Text = "OK" };
+        saveButton.Clicked += SaveClicked;
+
         var content = new VerticalStackLayout
         {
             Spacing = 10,
@@ -62,11 +68,7 @@ public sealed class GamePlanSettingsDialog : ContentPage
                 {
                     Spacing = 10,
                     HorizontalOptions = LayoutOptions.End,
-                    Children =
-                    {
-                        new Button { Text = "Cancel", Clicked = CancelClicked },
-                        new Button { Text = "OK", Clicked = SaveClicked }
-                    }
+                    Children = { cancelButton, saveButton }
                 }
             }
         };
@@ -84,6 +86,14 @@ public sealed class GamePlanSettingsDialog : ContentPage
                 Content = content
             }
         };
+    }
+
+    protected override bool OnBackButtonPressed()
+    {
+        _completion.TrySetResult(null);
+        MainThread.BeginInvokeOnMainThread(async () =>
+            await Navigation.PopModalAsync());
+        return true;
     }
 
     private static Entry CreateEntry(string value) => new()
