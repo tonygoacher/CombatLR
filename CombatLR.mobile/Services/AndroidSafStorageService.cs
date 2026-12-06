@@ -161,6 +161,24 @@ public sealed class AndroidSafStorageService
             ?? throw new IOException($"Could not create directory: {name}");
     }
 
+    public Android.Net.Uri GetOrCreateDirectory(
+        Android.Net.Uri treeUri,
+        Android.Net.Uri parentUri,
+        string name)
+    {
+        var existing = FindChild(treeUri, parentUri, name);
+        if (existing is not null)
+        {
+            var document = GetChildren(treeUri, parentUri)
+                .First(item => item.Uri.ToString() == existing.ToString());
+            if (!document.IsDirectory)
+                throw new IOException($"A file named {name} already exists where a folder is required.");
+            return existing;
+        }
+
+        return CreateDirectory(parentUri, name);
+    }
+
     public Android.Net.Uri CreateFile(
         Android.Net.Uri parentUri,
         string mimeType,
