@@ -30,6 +30,7 @@
                    FontAttributes="Bold" />
             <Picker x:Name="ProjectPicker" Title="Choose a project"
                     SelectedIndexChanged="ProjectPicker_SelectedIndexChanged"
+                    Focused="ProjectPicker_Focused"
                     TextColor="White" BackgroundColor="#222222"
                     ItemDisplayBinding="{Binding Name}" />
             <Label x:Name="PlanInfoLabel" Text="Select a project to continue."
@@ -40,8 +41,6 @@
             <Button x:Name="RenameProjectButton" Text="RENAME PROJECT"
                     FontSize="14" IsEnabled="False"
                     Clicked="RenameProjectButton_Clicked" />
-            <Button x:Name="RefreshButton" Text="REFRESH PROJECTS"
-                    FontSize="14" Clicked="RefreshButton_Clicked" />
         </VerticalStackLayout>
     </Grid>
 </ContentPage>
