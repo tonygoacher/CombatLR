@@ -119,6 +119,7 @@
         <!-- ========================================================= -->
 
         <Border
+            x:Name="GamePlanPanel"
             HorizontalOptions="Start"
             VerticalOptions="Center"
             WidthRequest="135"
@@ -156,6 +157,7 @@
             </Border.Resources>
 
             <VerticalStackLayout
+                x:Name="GamePlanStack"
                 Spacing="6">
 
                 <Label
@@ -185,6 +187,7 @@
                 </Grid>
 
                 <Label
+                    x:Name="StartDelayLabel"
                     Text="Start Delay (s)"
                     TextColor="White"
                     FontSize="12"
@@ -204,6 +207,7 @@
                     Margin="0" />
 
                 <Label
+                    x:Name="PickupRadiusLabel"
                     Text="Pickup Radius (m)"
                     TextColor="White"
                     FontSize="12"
@@ -223,6 +227,7 @@
                     Margin="0" />
 
                 <Label
+                    x:Name="PickupVisibilityLabel"
                     Text="Pickup Visibility"
                     TextColor="White"
                     FontSize="12"
@@ -267,6 +272,7 @@
         <!-- ========================================================= -->
 
         <Border
+    x:Name="GameObjectPanel"
     HorizontalOptions="End"
     VerticalOptions="Center"
     WidthRequest="145"
@@ -304,6 +310,7 @@
             </Border.Resources>
 
             <VerticalStackLayout
+        x:Name="GameObjectStack"
         Spacing="5">
 
                 <Label
