@@ -17,7 +17,6 @@ public partial class GamePlanSelectionPage : ContentPage
         InitializeComponent();
         _selectedPlan = selectedPlan;
         ProjectPicker.ItemsSource = _projects;
-        RefreshProjects();
     }
 
     protected override void OnAppearing()
@@ -120,7 +119,7 @@ public partial class GamePlanSelectionPage : ContentPage
             "Select your Documents folder. CombatLR will create Documents/CombatLR and add an Example folder if it is empty.";
         SetProjectControls(false);
         RefreshButton.IsEnabled = true;
-        RefreshButton.Text = "SELECT COMBATLR FOLDER";
+        RefreshButton.Text = "SELECT DOCUMENTS FOLDER";
     }
 
     private void SetProjectControls(bool enabled)
