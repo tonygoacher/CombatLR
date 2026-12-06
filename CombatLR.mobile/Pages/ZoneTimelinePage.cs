@@ -22,8 +22,12 @@ public sealed class ZoneTimelinePage : ContentPage
 
     private readonly GamePlan _gamePlan;
     private readonly TimelineDrawable _drawable;
+    private readonly TimelineAxisDrawable _axisDrawable;
     private readonly GraphicsView _graphicsView;
+    private readonly GraphicsView _axisGraphicsView;
+    private readonly ScrollView _verticalScroll;
     private readonly ScrollView _horizontalScroll;
+    private readonly Grid _timelineContent;
     private readonly Label _zoomLabel;
     private float _zoom = 1f;
 
@@ -31,15 +35,45 @@ public sealed class ZoneTimelinePage : ContentPage
     {
         _gamePlan = gamePlan ?? throw new ArgumentNullException(nameof(gamePlan));
         _drawable = new TimelineDrawable(_gamePlan, () => PixelsPerMinute);
+        _axisDrawable = new TimelineAxisDrawable(_gamePlan, () => PixelsPerMinute);
 
         _graphicsView = new GraphicsView
         {
             Drawable = _drawable,
-            HeightRequest = TopMargin + Math.Max(1, _gamePlan.Zones.Count) * RowHeight + AxisHeight + 12,
             BackgroundColor = Color.FromArgb("#101820"),
             HorizontalOptions = LayoutOptions.Start,
             VerticalOptions = LayoutOptions.Start
         };
+
+        _axisGraphicsView = new GraphicsView
+        {
+            Drawable = _axisDrawable,
+            HeightRequest = TopMargin + AxisHeight,
+            BackgroundColor = Color.FromArgb("#101820"),
+            HorizontalOptions = LayoutOptions.Start,
+            VerticalOptions = LayoutOptions.Start
+        };
+
+        _verticalScroll = new ScrollView
+        {
+            Orientation = ScrollOrientation.Vertical,
+            Content = _graphicsView,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Never,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Always
+        };
+
+        _timelineContent = new Grid
+        {
+            RowDefinitions =
+            {
+                new RowDefinition(GridLength.Auto),
+                new RowDefinition(GridLength.Star)
+            },
+            RowSpacing = 0,
+            VerticalOptions = LayoutOptions.Fill
+        };
+        _timelineContent.Add(_axisGraphicsView, 0, 0);
+        _timelineContent.Add(_verticalScroll, 0, 1);
         var tapGesture = new TapGestureRecognizer();
         tapGesture.Tapped += OnTimelineTapped;
         _graphicsView.GestureRecognizers.Add(tapGesture);
@@ -47,7 +81,7 @@ public sealed class ZoneTimelinePage : ContentPage
         _horizontalScroll = new ScrollView
         {
             Orientation = ScrollOrientation.Horizontal,
-            Content = _graphicsView,
+            Content = _timelineContent,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Always,
             VerticalScrollBarVisibility = ScrollBarVisibility.Never
         };
@@ -153,7 +187,7 @@ public sealed class ZoneTimelinePage : ContentPage
         {
             await Task.Yield();
             var scaledOffset = oldZoom > 0 ? oldOffset * (_zoom / oldZoom) : 0;
-            var maxOffset = Math.Max(0, _graphicsView.Width - _horizontalScroll.Width);
+            var maxOffset = Math.Max(0, _timelineContent.Width - _horizontalScroll.Width);
             await _horizontalScroll.ScrollToAsync(Math.Clamp(scaledOffset, 0, maxOffset), 0, false);
         });
     }
@@ -161,9 +195,14 @@ public sealed class ZoneTimelinePage : ContentPage
     private void UpdateCanvasSize()
     {
         var endMinute = GetTimelineEndMinute(_gamePlan.Zones);
-        _graphicsView.WidthRequest = Math.Max(760, LeftMargin + endMinute * PixelsPerMinute + RightMargin);
-        _graphicsView.HeightRequest = TopMargin + Math.Max(1, _gamePlan.Zones.Count) * RowHeight + AxisHeight + 12;
+        var canvasWidth = Math.Max(760, LeftMargin + endMinute * PixelsPerMinute + RightMargin);
+        _timelineContent.WidthRequest = canvasWidth;
+        _axisGraphicsView.WidthRequest = canvasWidth;
+        _graphicsView.WidthRequest = canvasWidth;
+        _graphicsView.HeightRequest = Math.Max(1, _gamePlan.Zones.Count) * RowHeight;
+        _axisDrawable.Invalidate();
         _drawable.Invalidate();
+        _axisGraphicsView.Invalidate();
         _graphicsView.Invalidate();
     }
 
@@ -281,6 +320,55 @@ public sealed class ZoneTimelinePage : ContentPage
         }
     }
 
+
+    private sealed class TimelineAxisDrawable : IDrawable
+    {
+        private readonly GamePlan _plan;
+        private readonly Func<float> _pixelsPerMinute;
+
+        public TimelineAxisDrawable(GamePlan plan, Func<float> pixelsPerMinute)
+        {
+            _plan = plan;
+            _pixelsPerMinute = pixelsPerMinute;
+        }
+
+        public void Invalidate() { }
+
+        public void Draw(ICanvas canvas, RectF dirtyRect)
+        {
+            canvas.FillColor = Color.FromArgb("#101820");
+            canvas.FillRectangle(dirtyRect);
+
+            var endMinute = GetTimelineEndMinute(_plan.Zones);
+            var ppm = _pixelsPerMinute();
+            var axisY = TopMargin + 8;
+            var axisStartX = LeftMargin;
+            var axisEndX = axisStartX + endMinute * ppm;
+            var tickStep = ppm < 5 ? 10 : ppm < 12 ? 5 : 1;
+
+            canvas.FontColor = Color.FromArgb("#D0D8E0");
+            canvas.FontSize = 11;
+            canvas.DrawString("Elapsed time", LeftMargin, 4, 160, 24,
+                HorizontalAlignment.Left, VerticalAlignment.Center);
+
+            for (var minute = 0; minute <= endMinute; minute += tickStep)
+            {
+                var x = axisStartX + minute * ppm;
+                canvas.StrokeColor = Color.FromArgb("#263542");
+                canvas.StrokeSize = 1;
+                canvas.DrawLine(x, TopMargin - 6, x, axisY);
+                canvas.FontColor = Color.FromArgb("#D0D8E0");
+                canvas.FontSize = 10;
+                canvas.DrawString($"{minute}m", x - 22, axisY + 4, 44, 20,
+                    HorizontalAlignment.Center, VerticalAlignment.Center);
+            }
+
+            canvas.StrokeColor = Color.FromArgb("#D0D8E0");
+            canvas.StrokeSize = 1;
+            canvas.DrawLine(axisStartX, axisY, axisEndX, axisY);
+        }
+    }
+
     private sealed class TimelineDrawable : IDrawable
     {
         private readonly GamePlan _plan;
@@ -323,31 +411,22 @@ public sealed class ZoneTimelinePage : ContentPage
 
             var ppm = _pixelsPerMinute();
             var endMinute = GetTimelineEndMinute(zones);
-            var axisY = TopMargin + zones.Count * RowHeight + 8;
             var axisStartX = LeftMargin;
-            var axisEndX = axisStartX + endMinute * ppm;
 
-            canvas.FontColor = Color.FromArgb("#D0D8E0");
-            canvas.FontSize = 11;
-            canvas.DrawString("Elapsed time", LeftMargin, 4, 160, 24, HorizontalAlignment.Left, VerticalAlignment.Center);
-
-            // Shared vertical grid/tick marks, labelled in whole minutes.
+            // Vertical grid lines continue behind the zone rows.
             var tickStep = ppm < 5 ? 10 : ppm < 12 ? 5 : 1;
             for (var minute = 0; minute <= endMinute; minute += tickStep)
             {
                 var x = axisStartX + minute * ppm;
                 canvas.StrokeColor = Color.FromArgb("#263542");
                 canvas.StrokeSize = 1;
-                canvas.DrawLine(x, TopMargin - 6, x, axisY);
-                canvas.FontColor = Color.FromArgb("#D0D8E0");
-                canvas.FontSize = 10;
-                canvas.DrawString($"{minute}m", x - 22, axisY + 4, 44, 20, HorizontalAlignment.Center, VerticalAlignment.Center);
+                canvas.DrawLine(x, 0, x, zones.Count * RowHeight);
             }
 
             for (var i = 0; i < zones.Count; i++)
             {
                 var zone = zones[i];
-                var y = TopMargin + i * RowHeight;
+                var y = i * RowHeight;
                 var startMinute = Math.Max(0, zone.StartTime / 60.0);
                 var lifespan = Math.Max(0, zone.LifespanSeconds);
                 var expiryMinute = startMinute + lifespan / 60.0;
@@ -411,9 +490,6 @@ public sealed class ZoneTimelinePage : ContentPage
 
             }
 
-            canvas.StrokeColor = Color.FromArgb("#D0D8E0");
-            canvas.StrokeSize = 1;
-            canvas.DrawLine(axisStartX, axisY, axisEndX, axisY);
         }
 
         private void DrawSegment(ICanvas canvas, int zoneIndex, RectF rect, string colour, string label, bool labelWhenFits)
