@@ -66,6 +66,8 @@ namespace CombatLR.mobile.Pages
 
         private GamePlan _gamePlan = new();
         private float _showPickupsWithin = 0.0f;
+        private int _gameDelayTime;
+        private float _pickupRadius = 2.0f;
         private readonly SelectedGamePlanService _selectedGamePlan;
         private bool _hasLoadedSelectedProject;
         private bool? _compactLayoutApplied;
@@ -132,8 +134,8 @@ namespace CombatLR.mobile.Pages
             return JsonSerializer.Serialize(new
             {
                 GamePlan = _gamePlan,
-                GameDelayTime = GameDelayTimeEntry.Text,
-                PickupRadius = PickupRadiusEntry.Text,
+                GameDelayTime = _gameDelayTime,
+                PickupRadius = _pickupRadius,
                 ShowPickupsWithin = _showPickupsWithin
             });
         }
@@ -162,7 +164,7 @@ namespace CombatLR.mobile.Pages
 
             foreach (var button in new[]
             {
-                NewButton, SaveButton, ShowPickupsWithinButton,
+                NewButton, SaveButton, GamePlanSettingsButton,
                 PickupAllocationButton, SetHomeButton
             })
             {
@@ -179,19 +181,6 @@ namespace CombatLR.mobile.Pages
                 button.HeightRequest = objectButtonHeight;
                 button.FontSize = useCompactLayout ? 10 : 12;
             }
-
-            GameDelayTimeEntry.HeightRequest = useCompactLayout ? 32 : 34;
-            PickupRadiusEntry.HeightRequest = useCompactLayout ? 32 : 34;
-            GameDelayTimeEntry.FontSize = useCompactLayout ? 10 : 13;
-            PickupRadiusEntry.FontSize = useCompactLayout ? 10 : 13;
-
-            StartDelayLabel.FontSize = useCompactLayout ? 10 : 12;
-            PickupRadiusLabel.FontSize = useCompactLayout ? 10 : 12;
-            PickupVisibilityLabel.FontSize = useCompactLayout ? 10 : 12;
-            StartDelayLabel.Margin = PickupRadiusLabel.Margin =
-                PickupVisibilityLabel.Margin = useCompactLayout
-                    ? new Thickness(0)
-                    : new Thickness(0, 4, 0, 0);
 
             GameObjectTypePicker.HeightRequest = useCompactLayout ? 24 : 32;
             GameObjectTypePicker.FontSize = useCompactLayout ? 11 : 12;
@@ -368,11 +357,10 @@ namespace CombatLR.mobile.Pages
 
                 SetHomeButton.IsEnabled = true;
                 PickupAllocationButton.IsEnabled = true;
-                GameDelayTimeEntry.Text = _gamePlan.GameDelayTime.ToString();
-                PickupRadiusEntry.Text = _gamePlan.PickupRadius.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+                _gameDelayTime = _gamePlan.GameDelayTime;
+                _pickupRadius = _gamePlan.PickupRadius;
                 _showPickupsWithin = _gamePlan.ShowPickupsWithin;
-                UpdateShowPickupsWithinButton();
-
+                
                 MapInfoLabel.Text =
                     $"PROJECT: {_selectedGamePlan.ProjectName}\n" +
                     "MAP LOADED\n" +
@@ -427,11 +415,10 @@ namespace CombatLR.mobile.Pages
                 _gamePlan = _selectedGamePlan.GamePlan!;
                 _currentZoneIndex = -1;
                 _currentPickupIndex = -1;
-                GameDelayTimeEntry.Text = _gamePlan.GameDelayTime.ToString();
-                PickupRadiusEntry.Text = _gamePlan.PickupRadius.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+                _gameDelayTime = _gamePlan.GameDelayTime;
+                _pickupRadius = _gamePlan.PickupRadius;
                 _showPickupsWithin = _gamePlan.ShowPickupsWithin;
-                UpdateShowPickupsWithinButton();
-
+                
                 UpdateHomeMarker();
                 UpdateGameObjectControls();
                 RenderGameObjects();
@@ -450,27 +437,22 @@ namespace CombatLR.mobile.Pages
             }
         }
 
-        private void UpdateShowPickupsWithinButton()
+        private async void EditGamePlanSettings_Clicked(object? sender, EventArgs e)
         {
-            ShowPickupsWithinButton.Text = _showPickupsWithin switch
-            {
-                < 0.0f => "Show All",
-                0.0f => "Automatic",
-                _ => $"Within {_showPickupsWithin:0.##} m"
-            };
-        }
+            var dialog = new GamePlanSettingsDialog(
+                _gameDelayTime,
+                _pickupRadius,
+                _showPickupsWithin);
 
-        private async void EditShowPickupsWithin_Clicked(object? sender, EventArgs e)
-        {
-            var dialog = new PickupVisibilityDialog(_showPickupsWithin);
             await Navigation.PushModalAsync(dialog);
             var result = await dialog.Result;
 
             if (result is null)
                 return;
 
-            _showPickupsWithin = result.Value;
-            UpdateShowPickupsWithinButton();
+            _gameDelayTime = result.GameDelayTime;
+            _pickupRadius = result.PickupRadius;
+            _showPickupsWithin = result.ShowPickupsWithin;
         }
 
         private async void SaveGamePlan_Clicked(
@@ -488,10 +470,8 @@ namespace CombatLR.mobile.Pages
                     return;
                 }
 
-                if (!int.TryParse(
-                        GameDelayTimeEntry.Text,
-                        out var gameDelayTime) ||
-                    gameDelayTime < 0)
+                var gameDelayTime = _gameDelayTime;
+                if (gameDelayTime < 0)
                 {
                     await DisplayAlert(
                         "Save Game Plan",
@@ -500,12 +480,8 @@ namespace CombatLR.mobile.Pages
                     return;
                 }
 
-                if (!float.TryParse(
-                        PickupRadiusEntry.Text,
-                        System.Globalization.NumberStyles.Float,
-                        System.Globalization.CultureInfo.InvariantCulture,
-                        out var pickupRadius) ||
-                    !float.IsFinite(pickupRadius) ||
+                var pickupRadius = _pickupRadius;
+                if (!float.IsFinite(pickupRadius) ||
                     pickupRadius <= 0.0f ||
                     pickupRadius > 1000.0f)
                 {
