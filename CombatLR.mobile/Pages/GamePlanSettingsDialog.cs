@@ -39,11 +39,23 @@ public sealed class GamePlanSettingsDialog : ContentPage
 
         _visibilityDistanceEntry = CreateEntry(
             visibility > 0 ? visibility.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty);
-        _visibilityDistanceEntry.Placeholder = "Distance in metres";
-        _visibilityDistanceEntry.IsEnabled = _visibilityPicker.SelectedIndex == 2;
+        _visibilityDistanceEntry.Placeholder = "Distance";
+        _visibilityDistanceEntry.IsVisible = _visibilityPicker.SelectedIndex == 2;
+
+        var visibilityUnitsLabel = new Label
+        {
+            Text = "metres",
+            TextColor = Colors.White,
+            VerticalTextAlignment = TextAlignment.Center,
+            IsVisible = _visibilityPicker.SelectedIndex == 2
+        };
 
         _visibilityPicker.SelectedIndexChanged += (_, _) =>
-            _visibilityDistanceEntry.IsEnabled = _visibilityPicker.SelectedIndex == 2;
+        {
+            bool showDistance = _visibilityPicker.SelectedIndex == 2;
+            _visibilityDistanceEntry.IsVisible = showDistance;
+            visibilityUnitsLabel.IsVisible = showDistance;
+        };
 
         var cancelButton = new Button { Text = "Cancel" };
         cancelButton.Clicked += CancelClicked;
