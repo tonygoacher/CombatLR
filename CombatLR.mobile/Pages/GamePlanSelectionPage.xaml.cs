@@ -32,7 +32,7 @@ public partial class GamePlanSelectionPage : ContentPage
         await DisplayAlert("About CombatLR", $"CombatLR Mobile\nVersion {version}", "OK");
     }
 
-    private void RefreshProjects()
+    private async void RefreshProjects()
     {
         try
         {
