@@ -162,7 +162,6 @@ public partial class GamePlanSelectionPage : ContentPage
         finally
         {
             UpdateSelectionButtons();
-            RefreshButton.IsEnabled = true;
         }
     }
 
@@ -331,7 +330,7 @@ public partial class GamePlanSelectionPage : ContentPage
         catch (Exception ex)
         {
             await DisplayAlert("Storage Access",
-                $"Could not access the selected folder.\\n\\n{ex.Message}", "OK");
+                $"Could not access the selected folder.\n\n{ex.Message}", "OK");
         }
 #endif
     }
