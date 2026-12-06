@@ -186,7 +186,7 @@
                         Clicked="SaveGamePlan_Clicked" />
                 </Grid>
 
-                <Grid ColumnDefinitions="*,52" ColumnSpacing="4">
+                <Grid ColumnDefinitions="*,48" ColumnSpacing="3">
                     <Label
                         x:Name="StartDelayLabel"
                         Grid.Column="0"
@@ -203,7 +203,9 @@
                         TextColor="White"
                         BackgroundColor="#44000000"
                         FontSize="13"
-                        HeightRequest="34"
+                        HeightRequest="23"
+                        MinimumHeightRequest="0"
+                        Padding="0"
                         HorizontalTextAlignment="Center"
                         VerticalOptions="Center"
                         Placeholder="0"
@@ -211,7 +213,7 @@
                         Margin="0" />
                 </Grid>
 
-                <Grid ColumnDefinitions="*,64" ColumnSpacing="4">
+                <Grid ColumnDefinitions="*,48" ColumnSpacing="3">
                     <Label
                         x:Name="PickupRadiusLabel"
                         Grid.Column="0"
@@ -241,7 +243,7 @@
                     Text="Pickup Visibility"
                     TextColor="White"
                     FontSize="12"
-                    Margin="0,4,0,0" />
+                    Margin="0" />
 
                 <Button
                     x:Name="ShowPickupsWithinButton"
@@ -258,7 +260,7 @@
 
                 <BoxView
                     HeightRequest="1"
-                    Margin="0,4"
+                    Margin="0"
                     BackgroundColor="White" />
 
                 <Button
