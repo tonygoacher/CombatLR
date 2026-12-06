@@ -186,45 +186,55 @@
                         Clicked="SaveGamePlan_Clicked" />
                 </Grid>
 
-                <Label
-                    x:Name="StartDelayLabel"
-                    Text="Start Delay (s)"
-                    TextColor="White"
-                    FontSize="12"
-                    Margin="0,4,0,0" />
+                <Grid ColumnDefinitions="*,64" ColumnSpacing="4">
+                    <Label
+                        x:Name="StartDelayLabel"
+                        Grid.Column="0"
+                        Text="Start Delay (s)"
+                        TextColor="White"
+                        FontSize="12"
+                        VerticalTextAlignment="Center" />
 
-                <Entry
-                    x:Name="GameDelayTimeEntry"
-                    Text="0"
-                    Keyboard="Numeric"
-                    TextColor="White"
-                    BackgroundColor="#44000000"
-                    FontSize="13"
-                    HeightRequest="34"
-                    HorizontalTextAlignment="Center"
-                    Placeholder="0"
-                    PlaceholderColor="LightGray"
-                    Margin="0" />
+                    <Entry
+                        x:Name="GameDelayTimeEntry"
+                        Grid.Column="1"
+                        Text="0"
+                        Keyboard="Numeric"
+                        TextColor="White"
+                        BackgroundColor="#44000000"
+                        FontSize="13"
+                        HeightRequest="34"
+                        HorizontalTextAlignment="Center"
+                        VerticalOptions="Center"
+                        Placeholder="0"
+                        PlaceholderColor="LightGray"
+                        Margin="0" />
+                </Grid>
 
-                <Label
-                    x:Name="PickupRadiusLabel"
-                    Text="Pickup Radius (m)"
-                    TextColor="White"
-                    FontSize="12"
-                    Margin="0,4,0,0" />
+                <Grid ColumnDefinitions="*,64" ColumnSpacing="4">
+                    <Label
+                        x:Name="PickupRadiusLabel"
+                        Grid.Column="0"
+                        Text="Pickup Radius (m)"
+                        TextColor="White"
+                        FontSize="12"
+                        VerticalTextAlignment="Center" />
 
-                <Entry
-                    x:Name="PickupRadiusEntry"
-                    Text="2"
-                    Keyboard="Numeric"
-                    TextColor="White"
-                    BackgroundColor="#44000000"
-                    FontSize="13"
-                    HeightRequest="34"
-                    HorizontalTextAlignment="Center"
-                    Placeholder="2"
-                    PlaceholderColor="LightGray"
-                    Margin="0" />
+                    <Entry
+                        x:Name="PickupRadiusEntry"
+                        Grid.Column="1"
+                        Text="2"
+                        Keyboard="Numeric"
+                        TextColor="White"
+                        BackgroundColor="#44000000"
+                        FontSize="13"
+                        HeightRequest="34"
+                        HorizontalTextAlignment="Center"
+                        VerticalOptions="Center"
+                        Placeholder="2"
+                        PlaceholderColor="LightGray"
+                        Margin="0" />
+                </Grid>
 
                 <Label
                     x:Name="PickupVisibilityLabel"
