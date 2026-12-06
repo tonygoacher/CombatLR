@@ -10,6 +10,7 @@ public partial class GamePlanSelectionPage : ContentPage
 #if ANDROID
     private readonly AndroidSafStorageService _saf = new();
     private Android.Net.Uri? _treeUri;
+    private bool _folderPickerInProgress;
 #endif
 
     public GamePlanSelectionPage(SelectedGamePlanService selectedPlan)
@@ -303,9 +304,11 @@ public partial class GamePlanSelectionPage : ContentPage
     private async void ProjectPicker_Focused(object? sender, FocusEventArgs e)
     {
 #if ANDROID
-        if (_saf.GetGrantedTreeUri() is not null)
+        if (_saf.GetGrantedTreeUri() is not null || _folderPickerInProgress)
             return;
 
+        _folderPickerInProgress = true;
+        ProjectPicker.Unfocus();
         try
         {
             var selectedTree = await MainActivity.PickCombatLRFolderAsync();
@@ -331,6 +334,10 @@ public partial class GamePlanSelectionPage : ContentPage
         {
             await DisplayAlert("Storage Access",
                 $"Could not access the selected folder.\n\n{ex.Message}", "OK");
+        }
+        finally
+        {
+            _folderPickerInProgress = false;
         }
 #endif
     }
