@@ -1,5 +1,6 @@
 using CombatLR.mobile.Services;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.ComponentModel;
 
 namespace CombatLR.mobile.Pages;
@@ -8,6 +9,7 @@ public partial class ProjectUpdatePage : ContentPage
 {
     private const string FtpUsernameKey = "CombatLR.ProjectUpdate.FtpUsername";
     private const string FtpPasswordKey = "CombatLR.ProjectUpdate.FtpPassword";
+    private const double DeviceCardRowHeight = 104;
 
     private readonly CombatLRNetworkService _networkService = new();
     private readonly ObservableCollection<FtpDeviceRow> _devices = new();
@@ -29,10 +31,27 @@ public partial class ProjectUpdatePage : ContentPage
         _selectedGamePlan = selectedGamePlan;
 
         DevicesView.ItemsSource = _devices;
+        _devices.CollectionChanged += Devices_CollectionChanged;
+        UpdateDevicesViewHeight();
 
         _networkService.DevicesChanged += NetworkService_DevicesChanged;
 
         _ = LoadCredentialsAsync();
+    }
+
+    private void Devices_CollectionChanged(
+        object? sender,
+        NotifyCollectionChangedEventArgs e)
+    {
+        UpdateDevicesViewHeight();
+    }
+
+    private void UpdateDevicesViewHeight()
+    {
+        // The CollectionView is inside the page ScrollView. Size it to show
+        // every device row so the page, rather than a nested list, scrolls.
+        int rowCount = Math.Max(1, (int)Math.Ceiling(_devices.Count / 2.0));
+        DevicesView.HeightRequest = rowCount * DeviceCardRowHeight;
     }
 
     protected override async void OnAppearing()
