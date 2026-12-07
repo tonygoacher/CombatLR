@@ -101,7 +101,7 @@
                             Margin="4"
                             Padding="10"
                             HasShadow="False"
-                            BorderColor="Gray"
+                            BorderColor="{Binding Device.PlanHighlightStroke}"
                             BackgroundColor="#202020">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                                 <CheckBox
