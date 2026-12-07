@@ -179,25 +179,52 @@ uint16_t AwaitingStartState::Run()
         return SystemStates::AwaitingStart;
     }
 
-    std::unique_ptr<CombatLRNetworkEvent> event = _network.Update();
-    if (event != nullptr)
-    {
-        if (event->GetType() == CombatLRNetworkEventType::TeamChanged)
-        {
-            TeamIds team = static_cast<TeamIds>(_services.systemConfig.GetTeamId());
-            _services.displayManager.Send(std::make_unique<SetWidgetTextureCommand>(
-                UIWidgetIds::TeamID, _services.systemConfig.GetTeamFile(team)));
-        }
+    HandleNetworkEvent(_network.Update());
+    return SystemStates::AwaitingStart;
+}
 
-        if (event->GetType() == CombatLRNetworkEventType::StartGame)
+void AwaitingStartState::HandleNetworkEvent(
+    std::unique_ptr<CombatLRNetworkEvent> event)
+{
+    if (!event)
+        return;
+
+    if (event->GetType() == CombatLRNetworkEventType::TeamChanged)
+    {
+        TeamIds team = static_cast<TeamIds>(_services.systemConfig.GetTeamId());
+        _services.displayManager.Send(std::make_unique<SetWidgetTextureCommand>(
+            UIWidgetIds::TeamID, _services.systemConfig.GetTeamFile(team)));
+    }
+
+    if (event->GetType() == CombatLRNetworkEventType::StartGame)
+    {
+        auto* startCommand = static_cast<StartGameCommand*>(event.get());
+        if (_services.systemTime.Reset(startCommand->GetGameStart().c_str()))
         {
-            auto* startCommand = static_cast<StartGameCommand*>(event.get());
-            if (_services.systemTime.Reset(startCommand->GetGameStart().c_str()))
-            {
-                _networkShudown = true;
-                _exitPacer.PacerReset();
-            }
+            _networkShudown = true;
+            _exitPacer.PacerReset();
         }
     }
-    return SystemStates::AwaitingStart;
+
+    if (event->GetType() == CombatLRNetworkEventType::RefreshGameplan)
+    {
+        Serial.println("Refreshing game plan after mobile upload");
+
+        if (_services.gamePlan.Load("/gameplan.json"))
+        {
+            _network.UpdateGamePlanInfo(
+                _services.gamePlan.GetVersion(),
+                _services.gamePlan.GetProjectName());
+            Serial.printf(
+                "Game plan refreshed: %s v%d\n",
+                _services.gamePlan.GetProjectName().c_str(),
+                _services.gamePlan.GetVersion());
+        }
+        else
+        {
+            Serial.printf(
+                "Game plan refresh failed: %s\n",
+                _services.gamePlan.GetError().c_str());
+        }
+    }
 }
