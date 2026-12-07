@@ -899,7 +899,7 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
             byte[] buffer = new byte[4 * 1024];
 
             // Progress<T> may marshal each report onto the UI thread. Avoid
-            // flooding the UI with one notification for every 16 KB chunk.
+            // flooding the UI with one notification for every 4 KB chunk.
             const long progressReportIntervalMilliseconds = 100;
             long lastProgressReport = Environment.TickCount64;
             long lastReportedBytes = 0;
