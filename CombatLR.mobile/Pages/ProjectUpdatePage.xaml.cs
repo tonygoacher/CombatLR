@@ -656,3 +656,203 @@ public partial class ProjectUpdatePage : ContentPage
                             success = false;
                             row.Status = "Cancelled";
                             row.Progress = 0;
+                            row.IsSelected = true;
+                            break;
+                        }
+
+                        uploaded = false;
+                    }
+
+                    /*
+                     * If Back was pressed during the transfer,
+                     * UploadProjectFileAsync() is allowed to finish.
+                     *
+                     * We now stop processing this device rather than
+                     * starting another file.
+                     */
+                    if (_cancelUpdate)
+                    {
+                        success = false;
+
+                        row.Status = "Cancelled";
+                        row.Progress = 0;
+                        row.IsSelected = true;
+
+                        break;
+                    }
+
+                    if (!uploaded)
+                    {
+                        success = false;
+
+                        break;
+                    }
+                }
+
+                if (_cancelUpdate)
+                {
+                    row.Status = "Cancelled";
+                    row.IsSelected = true;
+
+                    continue;
+                }
+
+                if (success)
+                {
+                    row.Status = "Updated";
+                    row.Progress = 1.0;
+
+                    _completedDeviceIds.Add(
+                        row.Device.DeviceId);
+
+                    row.Device.PropertyChanged -=
+                        Device_PropertyChanged;
+
+                    row.PropertyChanged -=
+                        DeviceRow_PropertyChanged;
+
+                    _devices.Remove(row);
+                }
+                else
+                {
+                    row.Status =
+                        "FAILED - retry available";
+                    row.Progress = 0;
+
+                    row.IsSelected = true;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            /*
+             * If the user is leaving the page, don't display an alert
+             * over the page that is about to disappear.
+             */
+            if (!_cancelUpdate &&
+                !_leaving)
+            {
+                await MainThread.InvokeOnMainThreadAsync(
+                    async () =>
+                    {
+                        await DisplayAlert(
+                            "Project Update",
+                            ex.Message,
+                            "OK");
+                    });
+            }
+            else
+            {
+                Console.WriteLine(
+                    $"Project Update: {ex.Message}");
+            }
+        }
+        finally
+        {
+            _updating = false;
+
+            if (!_leaving)
+            {
+                UpdateDeviceCount();
+
+                UpdateButton.IsEnabled =
+                    _projectDirectory is not null &&
+                    _devices.Any(
+                        row =>
+                            row.IsSelected &&
+                            row.Device.IsOnline);
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // FTP device row
+    // -------------------------------------------------------------------------
+
+    private sealed class FtpDeviceRow :
+        INotifyPropertyChanged
+    {
+        private bool _isSelected;
+        private string _status = "Ready";
+        private double _progress;
+
+        public FtpDeviceRow(
+            CombatLRDevice device)
+        {
+            Device = device;
+        }
+
+        public CombatLRDevice Device { get; }
+
+        public bool IsSelected
+        {
+            get => _isSelected;
+
+            set
+            {
+                if (_isSelected == value)
+                    return;
+
+                _isSelected = value;
+
+                PropertyChanged?.Invoke(
+                    this,
+                    new PropertyChangedEventArgs(
+                        nameof(IsSelected)));
+            }
+        }
+
+        public double Progress
+        {
+            get => _progress;
+            set
+            {
+                if (Math.Abs(_progress - value) < 0.0001)
+                    return;
+
+                _progress = value;
+
+                PropertyChanged?.Invoke(
+                    this,
+                    new PropertyChangedEventArgs(
+                        nameof(Progress)));
+            }
+        }
+
+        public string Status
+        {
+            get => _status;
+
+            set
+            {
+                if (_status == value)
+                    return;
+
+                _status = value;
+
+                PropertyChanged?.Invoke(
+                    this,
+                    new PropertyChangedEventArgs(
+                        nameof(Status)));
+            }
+        }
+
+        public string PlanDisplay =>
+            string.IsNullOrWhiteSpace(
+                Device.PlanName)
+                ? $"Plan: v{Device.PlanVersion}"
+                : $"Plan: {Device.PlanName}  " +
+                  $"v{Device.PlanVersion}";
+
+        public event PropertyChangedEventHandler?
+            PropertyChanged;
+
+        public void Refresh()
+        {
+            PropertyChanged?.Invoke(
+                this,
+                new PropertyChangedEventArgs(
+                    nameof(PlanDisplay)));
+        }
+    }
+}
