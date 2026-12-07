@@ -66,8 +66,11 @@ namespace CombatLR.mobile.Pages
 
         private GamePlan _gamePlan = new();
         private float _showPickupsWithin = 0.0f;
+        private int _gameDelayTime;
+        private float _pickupRadius = 2.0f;
         private readonly SelectedGamePlanService _selectedGamePlan;
         private bool _hasLoadedSelectedProject;
+        private bool? _compactLayoutApplied;
 
         // The containing directory is the project. Its directory name is the
         // project name; it is also persisted in gameplan.json.
@@ -131,10 +134,61 @@ namespace CombatLR.mobile.Pages
             return JsonSerializer.Serialize(new
             {
                 GamePlan = _gamePlan,
-                GameDelayTime = GameDelayTimeEntry.Text,
-                PickupRadius = PickupRadiusEntry.Text,
+                GameDelayTime = _gameDelayTime,
+                PickupRadius = _pickupRadius,
                 ShowPickupsWithin = _showPickupsWithin
             });
+        }
+
+        // The editor keeps its side-by-side panels on phones. On shorter
+        // screens, reduce their vertical footprint so every control remains
+        // accessible without changing the map or its touch handling.
+        protected override void OnSizeAllocated(double width, double height)
+        {
+            base.OnSizeAllocated(width, height);
+
+            bool useCompactLayout = width < 600 || height < 680;
+            if (_compactLayoutApplied == useCompactLayout)
+                return;
+
+            _compactLayoutApplied = useCompactLayout;
+
+            GamePlanPanel.Padding = useCompactLayout ? new Thickness(6) : new Thickness(8);
+            GamePlanStack.Spacing = useCompactLayout ? 4 : 6;
+            GameObjectPanel.Padding = useCompactLayout ? new Thickness(5) : new Thickness(8);
+            GameObjectStack.Spacing = useCompactLayout ? 2 : 5;
+
+            double planButtonHeight = useCompactLayout ? 28 : 32;
+            double objectButtonHeight = useCompactLayout ? 27 : 34;
+            double buttonFontSize = useCompactLayout ? 11 : 13;
+
+            foreach (var button in new[]
+            {
+                NewButton, SaveButton, GamePlanSettingsButton,
+                PickupAllocationButton, SetHomeButton
+            })
+            {
+                button.HeightRequest = planButtonHeight;
+                button.FontSize = buttonFontSize;
+            }
+
+            foreach (var button in new[]
+            {
+                AddObjectButton, DeleteObjectButton,
+                EditObjectButton, ShowAllObjectsButton
+            })
+            {
+                button.HeightRequest = objectButtonHeight;
+                button.FontSize = useCompactLayout ? 10 : 12;
+            }
+
+            GameObjectTypePicker.HeightRequest = useCompactLayout ? 24 : 32;
+            GameObjectTypePicker.FontSize = useCompactLayout ? 11 : 12;
+            PreviousZoneButton.HeightRequest = NextZoneButton.HeightRequest =
+                useCompactLayout ? 27 : 32;
+            PreviousZoneButton.WidthRequest = NextZoneButton.WidthRequest =
+                useCompactLayout ? 30 : 34;
+            CurrentObjectLabel.WidthRequest = useCompactLayout ? 38 : 42;
         }
 
         public GamePlanEditorPage(SelectedGamePlanService selectedGamePlan)
@@ -303,11 +357,10 @@ namespace CombatLR.mobile.Pages
 
                 SetHomeButton.IsEnabled = true;
                 PickupAllocationButton.IsEnabled = true;
-                GameDelayTimeEntry.Text = _gamePlan.GameDelayTime.ToString();
-                PickupRadiusEntry.Text = _gamePlan.PickupRadius.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+                _gameDelayTime = _gamePlan.GameDelayTime;
+                _pickupRadius = _gamePlan.PickupRadius;
                 _showPickupsWithin = _gamePlan.ShowPickupsWithin;
-                UpdateShowPickupsWithinButton();
-
+                
                 MapInfoLabel.Text =
                     $"PROJECT: {_selectedGamePlan.ProjectName}\n" +
                     "MAP LOADED\n" +
@@ -362,11 +415,10 @@ namespace CombatLR.mobile.Pages
                 _gamePlan = _selectedGamePlan.GamePlan!;
                 _currentZoneIndex = -1;
                 _currentPickupIndex = -1;
-                GameDelayTimeEntry.Text = _gamePlan.GameDelayTime.ToString();
-                PickupRadiusEntry.Text = _gamePlan.PickupRadius.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+                _gameDelayTime = _gamePlan.GameDelayTime;
+                _pickupRadius = _gamePlan.PickupRadius;
                 _showPickupsWithin = _gamePlan.ShowPickupsWithin;
-                UpdateShowPickupsWithinButton();
-
+                
                 UpdateHomeMarker();
                 UpdateGameObjectControls();
                 RenderGameObjects();
@@ -385,27 +437,22 @@ namespace CombatLR.mobile.Pages
             }
         }
 
-        private void UpdateShowPickupsWithinButton()
+        private async void EditGamePlanSettings_Clicked(object? sender, EventArgs e)
         {
-            ShowPickupsWithinButton.Text = _showPickupsWithin switch
-            {
-                < 0.0f => "Show All",
-                0.0f => "Automatic",
-                _ => $"Within {_showPickupsWithin:0.##} m"
-            };
-        }
+            var dialog = new GamePlanSettingsDialog(
+                _gameDelayTime,
+                _pickupRadius,
+                _showPickupsWithin);
 
-        private async void EditShowPickupsWithin_Clicked(object? sender, EventArgs e)
-        {
-            var dialog = new PickupVisibilityDialog(_showPickupsWithin);
             await Navigation.PushModalAsync(dialog);
             var result = await dialog.Result;
 
             if (result is null)
                 return;
 
-            _showPickupsWithin = result.Value;
-            UpdateShowPickupsWithinButton();
+            _gameDelayTime = result.GameDelayTime;
+            _pickupRadius = result.PickupRadius;
+            _showPickupsWithin = result.ShowPickupsWithin;
         }
 
         private async void SaveGamePlan_Clicked(
@@ -423,10 +470,8 @@ namespace CombatLR.mobile.Pages
                     return;
                 }
 
-                if (!int.TryParse(
-                        GameDelayTimeEntry.Text,
-                        out var gameDelayTime) ||
-                    gameDelayTime < 0)
+                var gameDelayTime = _gameDelayTime;
+                if (gameDelayTime < 0)
                 {
                     await DisplayAlert(
                         "Save Game Plan",
@@ -435,12 +480,8 @@ namespace CombatLR.mobile.Pages
                     return;
                 }
 
-                if (!float.TryParse(
-                        PickupRadiusEntry.Text,
-                        System.Globalization.NumberStyles.Float,
-                        System.Globalization.CultureInfo.InvariantCulture,
-                        out var pickupRadius) ||
-                    !float.IsFinite(pickupRadius) ||
+                var pickupRadius = _pickupRadius;
+                if (!float.IsFinite(pickupRadius) ||
                     pickupRadius <= 0.0f ||
                     pickupRadius > 1000.0f)
                 {

@@ -12,7 +12,7 @@ FtpState* FtpState::_ftpCallbackInstance = nullptr;
 
 FtpState::FtpState(CombatLRServices& services):
     AwaitingStartState(services),
-    _ftpServer(nullptr), _ftpInitDone(false)
+    _ftpServer(nullptr), _ftpInitDone(false), _lastTransferLogBytes(0)
 {
     
 }
@@ -93,6 +93,68 @@ void FtpState::FtpCallback(
 }
 
 
+void FtpState::FtpTransferCallback(
+    FtpTransferOperation operation,
+    const char* name,
+    uint32_t transferredSize)
+{
+    if (_ftpCallbackInstance != nullptr)
+    {
+        _ftpCallbackInstance->HandleFtpTransferCallback(
+            operation,
+            name,
+            transferredSize);
+    }
+}
+
+
+void FtpState::HandleFtpTransferCallback(
+    FtpTransferOperation operation,
+    const char* name,
+    uint32_t transferredSize)
+{
+    const char* fileName = name != nullptr ? name : "(unknown)";
+
+    switch (operation)
+    {
+        case FTP_UPLOAD_START:
+            _lastTransferLogBytes = 0;
+            Serial.printf("FTP upload started: %s\n", fileName);
+            break;
+
+        case FTP_UPLOAD:
+            // The library calls this for each received block. Log at
+            // intervals rather than flooding the serial port.
+            if (transferredSize >= _lastTransferLogBytes + 256 * 1024)
+            {
+                _lastTransferLogBytes = transferredSize;
+                Serial.printf(
+                    "FTP upload progress: %s - %lu bytes\n",
+                    fileName,
+                    static_cast<unsigned long>(transferredSize));
+            }
+            break;
+
+        case FTP_TRANSFER_STOP:
+            Serial.printf(
+                "FTP upload completed: %s - %lu bytes\n",
+                fileName,
+                static_cast<unsigned long>(transferredSize));
+            break;
+
+        case FTP_TRANSFER_ERROR:
+            Serial.printf(
+                "FTP upload failed: %s - %lu bytes received\n",
+                fileName,
+                static_cast<unsigned long>(transferredSize));
+            break;
+
+        default:
+            break;
+    }
+}
+
+
 void FtpState::HandleFtpCallback(
     FtpOperation operation,
     uint32_t freeSpace,
@@ -132,6 +194,9 @@ void FtpState::StartFTP()
 
         _ftpServer->setCallback(
             FtpState::FtpCallback);
+
+        _ftpServer->setTransferCallback(
+            FtpState::FtpTransferCallback);
 
         _ftpServer->begin(_services.systemConfig.GetFtpUser().c_str(), _services.systemConfig.GetFtpPass().c_str());
         _ftpInitDone = true;

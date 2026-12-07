@@ -7,13 +7,13 @@
     NavigationPage.HasNavigationBar="False">
 
     <Grid Padding="24" RowDefinitions="Auto,*">
-        <VerticalStackLayout Grid.Row="0" Spacing="4"
-                             HorizontalOptions="Center" Margin="0,30,0,0">
-            <Label Text="CombatLR" TextColor="White" FontSize="36"
-                   FontAttributes="Bold" HorizontalTextAlignment="Center" />
-            <Label Text="Select game plan" TextColor="LightGray" FontSize="16"
-                   HorizontalTextAlignment="Center" />
-        </VerticalStackLayout>
+        <Label Grid.Row="0"
+               Text="Select game plan"
+               TextColor="LightGray"
+               FontSize="16"
+               HorizontalTextAlignment="Center"
+               HorizontalOptions="Center"
+               Margin="0,12,0,0" />
 
         <Button Grid.Row="0"
                 Text="ABOUT"
@@ -23,18 +23,32 @@
                 VerticalOptions="Start"
                 Clicked="AboutButton_Clicked" />
 
-        <VerticalStackLayout Grid.Row="1" Spacing="14"
-                             VerticalOptions="Center" HorizontalOptions="Center"
+        <VerticalStackLayout Grid.Row="1"
+                             Spacing="14"
+                             VerticalOptions="Center"
+                             HorizontalOptions="Center"
                              WidthRequest="300">
-            <Label Text="GAME PLAN" TextColor="White" FontSize="14"
-                   FontAttributes="Bold" />
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <Label Grid.Column="0"
+                       Text="GAME PLAN"
+                       TextColor="White"
+                       FontSize="14"
+                       FontAttributes="Bold"
+                       VerticalOptions="Center" />
+                <Label x:Name="PlanInfoLabel"
+                       Grid.Column="1"
+                       Text="Select a project to continue."
+                       TextColor="LightGray"
+                       FontSize="13"
+                       HorizontalTextAlignment="End"
+                       VerticalTextAlignment="Center"
+                       LineBreakMode="TailTruncation" />
+            </Grid>
             <Picker x:Name="ProjectPicker" Title="Choose a project"
                     SelectedIndexChanged="ProjectPicker_SelectedIndexChanged"
                     Focused="ProjectPicker_Focused"
                     TextColor="White" BackgroundColor="#222222"
                     ItemDisplayBinding="{Binding Name}" />
-            <Label x:Name="PlanInfoLabel" Text="Select a project to continue."
-                   TextColor="LightGray" FontSize="13" />
             <Button x:Name="ContinueButton" Text="CONTINUE"
                     FontSize="20" HeightRequest="64"
                     IsEnabled="False" Clicked="ContinueButton_Clicked" />

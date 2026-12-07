@@ -20,15 +20,26 @@ private:
         uint32_t freeSpace,
         uint32_t totalSpace);
 
+    static void FtpTransferCallback(
+        FtpTransferOperation operation,
+        const char* name,
+        uint32_t transferredSize);
+
     void HandleFtpCallback(
         FtpOperation operation,
         uint32_t freeSpace,
-        uint32_t totalSpace);    
+        uint32_t totalSpace);
+
+    void HandleFtpTransferCallback(
+        FtpTransferOperation operation,
+        const char* name,
+        uint32_t transferredSize);
 
     void RunFTP();
     void StartFTP();
 
     FtpServer *  _ftpServer;
     bool _ftpInitDone;
+    uint32_t _lastTransferLogBytes;
 
 };

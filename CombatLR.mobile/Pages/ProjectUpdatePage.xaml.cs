@@ -1,5 +1,6 @@
 using CombatLR.mobile.Services;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.ComponentModel;
 
 namespace CombatLR.mobile.Pages;
@@ -8,6 +9,7 @@ public partial class ProjectUpdatePage : ContentPage
 {
     private const string FtpUsernameKey = "CombatLR.ProjectUpdate.FtpUsername";
     private const string FtpPasswordKey = "CombatLR.ProjectUpdate.FtpPassword";
+    private const double DeviceCardRowHeight = 104;
 
     private readonly CombatLRNetworkService _networkService = new();
     private readonly ObservableCollection<FtpDeviceRow> _devices = new();
@@ -29,10 +31,27 @@ public partial class ProjectUpdatePage : ContentPage
         _selectedGamePlan = selectedGamePlan;
 
         DevicesView.ItemsSource = _devices;
+        _devices.CollectionChanged += Devices_CollectionChanged;
+        UpdateDevicesViewHeight();
 
         _networkService.DevicesChanged += NetworkService_DevicesChanged;
 
         _ = LoadCredentialsAsync();
+    }
+
+    private void Devices_CollectionChanged(
+        object? sender,
+        NotifyCollectionChangedEventArgs e)
+    {
+        UpdateDevicesViewHeight();
+    }
+
+    private void UpdateDevicesViewHeight()
+    {
+        // The CollectionView is inside the page ScrollView. Size it to show
+        // every device row so the page, rather than a nested list, scrolls.
+        int rowCount = Math.Max(1, (int)Math.Ceiling(_devices.Count / 2.0));
+        DevicesView.HeightRequest = rowCount * DeviceCardRowHeight;
     }
 
     protected override async void OnAppearing()
@@ -486,7 +505,10 @@ public partial class ProjectUpdatePage : ContentPage
         // not assumed to be an up-to-date copy left on disk by the editor.
         try
         {
-            await _selectedGamePlan.SaveSelectedGamePlanForUploadAsync();
+            await Task.Run(async () =>
+            {
+                await _selectedGamePlan.SaveSelectedGamePlanForUploadAsync();
+            });
             ProjectVersionLabel.Text =
                 $"Version: {_selectedGamePlan.GamePlan?.Version}";
         }
@@ -530,6 +552,8 @@ public partial class ProjectUpdatePage : ContentPage
             _updating = true;
 
             UpdateButton.IsEnabled = false;
+            DiscoverButton.IsEnabled = false;
+            SetCredentialsButton.IsEnabled = false;
 
             await SecureStorage.Default.SetAsync(
                 FtpUsernameKey,
@@ -598,13 +622,18 @@ public partial class ProjectUpdatePage : ContentPage
                     bool uploaded;
                     try
                     {
-                        await using (var source =
-                            _selectedGamePlan.OpenProjectFileReadStream(fileName))
+                        // SAF document access and parts of FtpWebRequest can
+                        // perform synchronous work even when exposed through
+                        // async APIs. Keep all file and FTP I/O off Android's UI thread.
+                        uploaded = await Task.Run(async () =>
                         {
+                            await using var source =
+                                _selectedGamePlan.OpenProjectFileReadStream(fileName);
+
                             var fileLength =
                                 _selectedGamePlan.GetProjectFileLength(fileName);
 
-                            uploaded = await _networkService
+                            return await _networkService
                                 .UploadProjectFileAsync(
                                     row.Device,
                                     source,
@@ -613,7 +642,7 @@ public partial class ProjectUpdatePage : ContentPage
                                     username,
                                     password,
                                     progress: progress);
-                        }
+                        });
                     }
                     catch (FtpAuthenticationException ex)
                     {
@@ -723,6 +752,9 @@ public partial class ProjectUpdatePage : ContentPage
         finally
         {
             _updating = false;
+
+            DiscoverButton.IsEnabled = true;
+            SetCredentialsButton.IsEnabled = true;
 
             if (!_leaving)
             {
