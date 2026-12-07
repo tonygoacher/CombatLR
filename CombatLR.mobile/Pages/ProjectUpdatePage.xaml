@@ -63,6 +63,7 @@
                 </VerticalStackLayout>
                 <Button
                     Grid.Column="1"
+                    x:Name="SetCredentialsButton"
                     Text="SET CREDENTIALS"
                     Clicked="SetCredentialsButton_Clicked" />
             </Grid>
@@ -77,6 +78,7 @@
                     VerticalTextAlignment="Center" />
                 <Button
                     Grid.Column="1"
+                    x:Name="DiscoverButton"
                     Text="DISCOVER"
                     Clicked="DiscoverButton_Clicked" />
             </Grid>
