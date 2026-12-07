@@ -701,6 +701,23 @@ public partial class ProjectUpdatePage : ContentPage
 
                 if (success)
                 {
+                    row.Status = "Refreshing game plan...";
+                    row.Progress = 1.0;
+
+                    bool refreshed = await _networkService
+                        .RefreshGameplanAsync(row.Device);
+
+                    if (!refreshed)
+                    {
+                        success = false;
+                        row.Status =
+                            "UPLOAD OK - REFRESH FAILED";
+                        row.IsSelected = true;
+                    }
+                }
+
+                if (success)
+                {
                     row.Status = "Updated";
                     row.Progress = 1.0;
 
