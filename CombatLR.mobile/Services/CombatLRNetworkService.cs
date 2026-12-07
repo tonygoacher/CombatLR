@@ -918,9 +918,17 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
             request.Credentials = new NetworkCredential(username, password);
             request.UseBinary = true;
             request.KeepAlive = false;
-            request.Timeout = 10000;
-            request.ReadWriteTimeout = 10000;
+            request.Timeout = 15000;
+            request.ReadWriteTimeout = 15000;
             request.ContentLength = totalBytes;
+
+            // FtpWebRequest's timeout properties do not reliably bound its
+            // asynchronous operations. Abort the underlying request whenever
+            // the caller cancels or one network operation takes too long.
+            using var networkCts =
+                CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            using var abortRegistration =
+                networkCts.Token.Register(request.Abort);
 
             byte[] buffer = new byte[4 * 1024];
 
@@ -937,16 +945,22 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
                 TotalBytes = totalBytes
             });
 
-            await using (Stream requestStream = await request.GetRequestStreamAsync())
+            await using (Stream requestStream = await GetRequestStreamWithTimeoutAsync(
+                             request,
+                             networkCts))
             {
                 int bytesRead;
                 while ((bytesRead = await sourceStream.ReadAsync(
                            buffer.AsMemory(0, buffer.Length),
                            cancellationToken)) > 0)
                 {
+                    // Apply the timeout to the network write, not to reading
+                    // the local/SAF source stream.
+                    networkCts.CancelAfter(TimeSpan.FromSeconds(15));
                     await requestStream.WriteAsync(
                         buffer.AsMemory(0, bytesRead),
-                        cancellationToken);
+                        networkCts.Token);
+                    networkCts.CancelAfter(Timeout.InfiniteTimeSpan);
 
                     bytesTransferred += bytesRead;
 
@@ -988,7 +1002,11 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
 
             try
             {
-                using var response = (FtpWebResponse)await request.GetResponseAsync();
+                networkCts.CancelAfter(TimeSpan.FromSeconds(15));
+                using var response = (FtpWebResponse)await request
+                    .GetResponseAsync()
+                    .WaitAsync(networkCts.Token);
+                networkCts.CancelAfter(Timeout.InfiniteTimeSpan);
 
                 Console.WriteLine(
                     $"CombatLR FTP: {remoteFileName} -> {device.DeviceId}: " +
@@ -1016,6 +1034,13 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
                     "transfer complete; no final FTP response received.");
                 return true;
             }
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            Console.WriteLine(
+                $"CombatLR FTP: upload of {remoteFileName} to " +
+                $"{device.DeviceId} timed out; the FTP request was aborted.");
+            return false;
         }
         catch (WebException ex)
         {
@@ -1063,6 +1088,24 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
             _activeFtpUploads.TryRemove(device.DeviceId, out _);
         }
     }
+    private static async Task<Stream> GetRequestStreamWithTimeoutAsync(
+        FtpWebRequest request,
+        CancellationTokenSource networkCts)
+    {
+        networkCts.CancelAfter(TimeSpan.FromSeconds(15));
+
+        try
+        {
+            return await request
+                .GetRequestStreamAsync()
+                .WaitAsync(networkCts.Token);
+        }
+        finally
+        {
+            networkCts.CancelAfter(Timeout.InfiniteTimeSpan);
+        }
+    }
+
 #pragma warning restore SYSLIB0014
 
     public async ValueTask DisposeAsync()
