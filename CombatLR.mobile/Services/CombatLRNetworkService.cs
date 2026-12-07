@@ -191,6 +191,26 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
         return true;
     }
 
+    public async Task<bool> RefreshGameplanAsync(
+        CombatLRDevice device)
+    {
+        int sequence = Interlocked.Increment(ref _nextSequence);
+
+        var command = new RefreshGameplanCommand
+        {
+            Type = "refreshGameplan",
+            Version = ProtocolVersion,
+            Sequence = sequence
+        };
+
+        CombatLRAck? ack = await SendTcpCommandAsync(
+            device,
+            command,
+            sequence);
+
+        return ack is not null && ack.Success;
+    }
+
     public async Task<bool> SetFriendlyFireAsync(
         CombatLRDevice device,
         bool friendlyFire)
@@ -1103,6 +1123,18 @@ public sealed class SetFriendlyFireCommand
 
     [JsonPropertyName("friendlyFire")]
     public bool FriendlyFire { get; init; }
+}
+
+public sealed class RefreshGameplanCommand
+{
+    [JsonPropertyName("type")]
+    public string Type { get; init; } = "";
+
+    [JsonPropertyName("version")]
+    public int Version { get; init; }
+
+    [JsonPropertyName("sequence")]
+    public int Sequence { get; init; }
 }
 
 internal sealed class CombatLRAckEnvelope
