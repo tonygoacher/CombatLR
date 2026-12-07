@@ -365,6 +365,15 @@ public partial class ProjectUpdatePage : ContentPage
 
         foreach (var device in ftpDevices.Values)
         {
+            // Give each discovered device the selected plan identity so its
+            // existing plan-status properties can identify mismatches.
+            if (_selectedGamePlan.GamePlan is not null)
+            {
+                device.SetCurrentGamePlan(
+                    _selectedGamePlan.ProjectName,
+                    _selectedGamePlan.GamePlan.Version);
+            }
+
             var row = _devices.FirstOrDefault(
                 item =>
                     item.Device.DeviceId ==
@@ -795,6 +804,7 @@ public partial class ProjectUpdatePage : ContentPage
         INotifyPropertyChanged
     {
         private bool _isSelected;
+        private bool _wasPlanMismatch;
         private string _status = "Ready";
         private double _progress;
 
@@ -802,6 +812,8 @@ public partial class ProjectUpdatePage : ContentPage
             CombatLRDevice device)
         {
             Device = device;
+            _wasPlanMismatch = device.IsOnline && !device.IsUsingCurrentPlan;
+            _isSelected = _wasPlanMismatch;
         }
 
         public CombatLRDevice Device { get; }
@@ -871,6 +883,17 @@ public partial class ProjectUpdatePage : ContentPage
 
         public void Refresh()
         {
+            bool isPlanMismatch =
+                Device.IsOnline && !Device.IsUsingCurrentPlan;
+
+            // Automatically select a device when it first appears with a
+            // mismatched plan. Do not override a user's manual deselection
+            // on every subsequent discovery packet.
+            if (isPlanMismatch && !_wasPlanMismatch)
+                IsSelected = true;
+
+            _wasPlanMismatch = isPlanMismatch;
+
             PropertyChanged?.Invoke(
                 this,
                 new PropertyChangedEventArgs(
