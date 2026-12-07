@@ -898,6 +898,12 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
 
             byte[] buffer = new byte[16 * 1024];
 
+            // Progress<T> may marshal each report onto the UI thread. Avoid
+            // flooding the UI with one notification for every 16 KB chunk.
+            const long progressReportIntervalMilliseconds = 200;
+            long lastProgressReport = Environment.TickCount64;
+            long lastReportedBytes = 0;
+
             progress?.Report(new FtpTransferProgress
             {
                 FileName = remoteFileName,
@@ -918,13 +924,32 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
 
                     bytesTransferred += bytesRead;
 
-                    progress?.Report(new FtpTransferProgress
+                    long now = Environment.TickCount64;
+                    if (now - lastProgressReport >= progressReportIntervalMilliseconds)
                     {
-                        FileName = remoteFileName,
-                        BytesTransferred = bytesTransferred,
-                        TotalBytes = totalBytes
-                    });
+                        progress?.Report(new FtpTransferProgress
+                        {
+                            FileName = remoteFileName,
+                            BytesTransferred = bytesTransferred,
+                            TotalBytes = totalBytes
+                        });
+
+                        lastProgressReport = now;
+                        lastReportedBytes = bytesTransferred;
+                    }
                 }
+            }
+
+            // Always publish the final byte count, even when the transfer
+            // completes in less than one reporting interval.
+            if (bytesTransferred != lastReportedBytes)
+            {
+                progress?.Report(new FtpTransferProgress
+                {
+                    FileName = remoteFileName,
+                    BytesTransferred = bytesTransferred,
+                    TotalBytes = totalBytes
+                });
             }
 
             if (bytesTransferred != totalBytes)
