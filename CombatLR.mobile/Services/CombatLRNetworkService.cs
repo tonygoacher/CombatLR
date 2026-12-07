@@ -51,6 +51,7 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
     private const int CommandRetryDelayMilliseconds = 100;
 
     private readonly ConcurrentDictionary<string, CombatLRDevice> _devices = new();
+    private readonly ConcurrentDictionary<string, byte> _activeFtpUploads = new();
 
     private UdpClient? _udp;
     private CancellationTokenSource? _cts;
@@ -813,6 +814,7 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
         foreach (var device in _devices.Values)
         {
             if (device.IsOnline &&
+                !_activeFtpUploads.ContainsKey(device.DeviceId) &&
                 device.LastSeen <= cutoff)
             {
                 device.IsOnline = false;
@@ -881,6 +883,10 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
 
         FtpWebRequest? request = null;
         long bytesTransferred = 0;
+
+        // FTP handling can temporarily stop the ESP32's UDP discovery updates.
+        // Keep the device online while this upload is in progress.
+        _activeFtpUploads.TryAdd(device.DeviceId, 0);
 
         try
         {
@@ -968,8 +974,19 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
                     $"CombatLR FTP: {remoteFileName} -> {device.DeviceId}: " +
                     $"{response.StatusCode} {response.StatusDescription?.Trim()}");
 
-                return (int)response.StatusCode >= 200 &&
-                       (int)response.StatusCode < 300;
+                bool success =
+                    (int)response.StatusCode >= 200 &&
+                    (int)response.StatusCode < 300;
+
+                if (success)
+                {
+                    // A successful FTP completion response confirms the device
+                    // is alive; restart its discovery timeout before the next file.
+                    device.LastSeen = DateTimeOffset.UtcNow;
+                    device.IsOnline = true;
+                }
+
+                return success;
             }
             catch (WebException ex) when
                 (bytesTransferred == totalBytes && ex.Response is null)
@@ -1020,6 +1037,10 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
                 $"CombatLR FTP: upload of {remoteFileName} to " +
                 $"{device.DeviceId} failed: {ex.Message}");
             return false;
+        }
+        finally
+        {
+            _activeFtpUploads.TryRemove(device.DeviceId, out _);
         }
     }
 #pragma warning restore SYSLIB0014
