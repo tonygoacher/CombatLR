@@ -62,7 +62,7 @@ uint16_t FtpState::Run()
     {
         RunFTP();
     }
-    _network.Update();  // Keep the network running as this does IP broadcasts
+    HandleNetworkEvent(_network.Update());  // Keep discovery and command handling active
     return SystemStates::Ftp;
 } 
 
