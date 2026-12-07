@@ -552,6 +552,8 @@ public partial class ProjectUpdatePage : ContentPage
             _updating = true;
 
             UpdateButton.IsEnabled = false;
+            DiscoverButton.IsEnabled = false;
+            SetCredentialsButton.IsEnabled = false;
 
             await SecureStorage.Default.SetAsync(
                 FtpUsernameKey,
@@ -750,6 +752,9 @@ public partial class ProjectUpdatePage : ContentPage
         finally
         {
             _updating = false;
+
+            DiscoverButton.IsEnabled = true;
+            SetCredentialsButton.IsEnabled = true;
 
             if (!_leaving)
             {
