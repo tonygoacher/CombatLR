@@ -15,7 +15,8 @@ enum class CombatLRNetworkEventType
     TeamChanged,
     PlayerChanged,
     StartGame,
-    FriendlyFireChanged
+    FriendlyFireChanged,
+    RefreshGameplan
 };
 
 class CombatLRNetworkEvent
@@ -140,7 +141,12 @@ public:
 
     std::unique_ptr<CombatLRNetworkEvent> Update();
 
-    void IndicateFtpMode(bool ftpModeEnabled) { _ftpMpde = ftpModeEnabled;}
+    void IndicateFtpMode(bool ftpModeEnabled) { _ftpMpde = ftpModeEnabled; }
+    void UpdateGamePlanInfo(int planVersion, const String& planName)
+    {
+        _planVersion = planVersion;
+        _planName = planName;
+    }
 
 private:
     static constexpr uint8_t ProtocolVersion = 1;
@@ -192,7 +198,7 @@ private:
     SystemConfig& _config;
     bool _ftpMpde;
     int _planVersion;
-    const String& _planName;
+    String _planName;
 
 
     uint16_t _port = 4210;

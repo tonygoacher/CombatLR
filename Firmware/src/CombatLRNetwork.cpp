@@ -289,6 +289,22 @@ CombatLRNetwork::HandleJson(
         return HandleSetFriendlyFire(request);
     }
 
+    if (strcmp(
+            type,
+            "refreshGameplan") == 0)
+    {
+        const int sequence = request["sequence"] | 0;
+        if (!request["sequence"].is<int>())
+        {
+            SendAck(sequence, false, "Invalid sequence");
+            return nullptr;
+        }
+
+        SendAck(sequence, true, "Game plan refresh requested");
+        return std::make_unique<CombatLRNetworkEvent>(
+            CombatLRNetworkEventType::RefreshGameplan);
+    }
+
     return nullptr;
 }
 

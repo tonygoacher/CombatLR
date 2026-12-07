@@ -27,6 +27,7 @@ protected:
     void RunCommon();
     void StartWifiConnection();
     void HandleWifiConnection();
+    void HandleNetworkEvent(std::unique_ptr<CombatLRNetworkEvent> event);
 
  
 
