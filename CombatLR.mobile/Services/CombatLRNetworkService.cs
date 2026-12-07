@@ -1027,7 +1027,9 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
                 return success;
             }
             catch (WebException ex) when
-                (bytesTransferred == totalBytes && ex.Response is null)
+                (bytesTransferred == totalBytes &&
+                 ex.Response is null &&
+                 ex.Status != WebExceptionStatus.RequestCanceled)
             {
                 Console.WriteLine(
                     $"CombatLR FTP: {remoteFileName} -> {device.DeviceId}: " +
