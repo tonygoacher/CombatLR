@@ -839,7 +839,7 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
             FileMode.Open,
             FileAccess.Read,
             FileShare.Read,
-            bufferSize: 16 * 1024,
+            bufferSize: 4 * 1024,
             useAsync: true);
 
         return await UploadProjectFileAsync(
@@ -896,11 +896,11 @@ public sealed class CombatLRNetworkService : IAsyncDisposable
             request.ReadWriteTimeout = 10000;
             request.ContentLength = totalBytes;
 
-            byte[] buffer = new byte[16 * 1024];
+            byte[] buffer = new byte[4 * 1024];
 
             // Progress<T> may marshal each report onto the UI thread. Avoid
             // flooding the UI with one notification for every 16 KB chunk.
-            const long progressReportIntervalMilliseconds = 200;
+            const long progressReportIntervalMilliseconds = 100;
             long lastProgressReport = Environment.TickCount64;
             long lastReportedBytes = 0;
 
