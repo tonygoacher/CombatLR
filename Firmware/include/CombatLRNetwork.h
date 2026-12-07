@@ -198,7 +198,7 @@ private:
     SystemConfig& _config;
     bool _ftpMpde;
     int _planVersion;
-    const String& _planName;
+    String _planName;
 
 
     uint16_t _port = 4210;
