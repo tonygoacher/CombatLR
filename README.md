@@ -6,7 +6,7 @@ CombatLR is a GPS-based combat royale / laser-tag system built around ESP32 game
 
 This README describes the repository as it currently exists. Refer to the individual project files for implementation and build details.
 
-Check https::/combatlr.org for getting started guides.
+Check https://combatlr.org for getting started guides.
 
 ## Repository layout
 
