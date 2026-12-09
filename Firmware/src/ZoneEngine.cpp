@@ -407,10 +407,13 @@ void ZoneEngine::UpdateZones(
 void ZoneEngine::UpdatePickups(
     uint32_t gameTimeSeconds)
 {
+    // Keep the current zone's pickups activating during visual transitions.
+    // PickupManager still checks the zone's actual active time, so pickups
+    // belonging to a future zone cannot appear before that zone starts.
     _pickupManager.Update(
         gameTimeSeconds,
         _currentZoneIndex,
-        !_zoneTransitionActive);
+        true);
 }
 
 bool ZoneEngine::GetCurrentZoneGeometry(
