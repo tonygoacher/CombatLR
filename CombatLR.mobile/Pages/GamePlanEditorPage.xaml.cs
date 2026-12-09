@@ -509,6 +509,17 @@ namespace CombatLR.mobile.Pages
                 _gamePlan.ShowPickupsWithin = showPickupsWithin;
                 _gamePlan.ProjectName = _selectedGamePlan.ProjectName ?? string.Empty;
 
+                // Auto pickups do not have a lifespan. Normalise existing
+                // game plans on save so older files are corrected as well.
+                foreach (var zone in _gamePlan.Zones)
+                {
+                    foreach (var pickup in zone.Pickups)
+                    {
+                        if (pickup.Type == PickupType.Auto)
+                            pickup.LifespanSeconds = 0;
+                    }
+                }
+
                 await _selectedGamePlan.SaveGamePlanAsync();
 
                 _savedStateSnapshot = CaptureCurrentStateSnapshot();
@@ -2305,7 +2316,7 @@ namespace CombatLR.mobile.Pages
                     NorthMetres = local.NorthMetres,
                     Type = PickupType.Auto,
                     SpawnTimeSeconds = 0,
-                    LifespanSeconds = 300
+                    LifespanSeconds = 0
                 };
 
             zone.Pickups.Add(pickup);
