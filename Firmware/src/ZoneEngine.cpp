@@ -689,8 +689,13 @@ void ZoneEngine::CompleteZoneTransition()
             static_cast<size_t>(
                 oldZoneIndex)];
 
-    RemoveZoneObjects(
-        oldZone.id);
+    // The old zone may still be within its configured lifespan after
+    // the hand-over. Remove its visual zone marker now, but retain the
+    // active-zone record and pickups until the old zone actually expires.
+    // The normal expiry pass will then remove the remaining objects.
+    _displayManager.Send(
+        std::unique_ptr<IDisplayCommand>(
+            new RemoveWidgetCommand(oldZone.id)));
 
     _zoneTransitionActive =
         false;
