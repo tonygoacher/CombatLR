@@ -680,6 +680,17 @@ bool ZoneEngine::IsZoneActive(
         return false;
     }
 
+    // The final zone has no successor to hand over to. Keep it
+    // active indefinitely, regardless of its configured lifespan.
+    const std::vector<Zone>& zones =
+        _gamePlan.GetZones();
+
+    if (!zones.empty() &&
+        &zone == &zones.back())
+    {
+        return true;
+    }
+
     if (zone.lifespanSeconds ==
         NO_LIFESPAN)
     {
