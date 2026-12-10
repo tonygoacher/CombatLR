@@ -142,6 +142,7 @@ bool PickupManager::IsZoneActive(
 
     // The final zone has no successor to hand over to, so its
     // configured lifespan must not make the game lose its current zone.
+    const std::vector<Zone>& zones = _gamePlan.GetZones();
     if (!zones.empty() && &zone == &zones.back())
         return true;
 
