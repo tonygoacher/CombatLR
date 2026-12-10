@@ -179,7 +179,11 @@ void PickupManager::ActivatePickup(
     active.pickup = &pickup;
     _activePickups.push_back(active);
 
-    NotifyPickupActivated(pickup.id);
+    // Only notify if pickup has a zone zero spawn time
+    if(pickup.spawnTimeSeconds > 0)
+    {
+        NotifyPickupActivated(pickup.id);
+    }        
 }
 
 
