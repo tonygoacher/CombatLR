@@ -278,28 +278,15 @@
             BackgroundColor="White" />
 
 
-                <!-- Object type -->
+                <!-- Switch between editing zones and pickups with one tap. -->
 
-                <Label
-            Text="Object"
-            TextColor="White"
-            FontSize="11" />
-
-            <Picker
-                x:Name="GameObjectTypePicker"
-                Title="Object"
-                SelectedItem="Zone"
-                HeightRequest="32"
-                FontSize="12"
-                TextColor="White"
-                Margin="0">
-
-                <Picker.Items>
-                    <x:String>Zone</x:String>
-                    <x:String>Pickups</x:String>
-                 </Picker.Items>
-
-            </Picker>
+                <Button
+                    x:Name="GameObjectModeButton"
+                    Text="MODE: ZONES"
+                    HeightRequest="32"
+                    FontSize="12"
+                    TextColor="White"
+                    Clicked="GameObjectModeButton_Clicked" />
 
                 <!-- Coordinate input -->
 

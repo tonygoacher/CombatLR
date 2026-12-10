@@ -182,8 +182,8 @@ namespace CombatLR.mobile.Pages
                 button.FontSize = useCompactLayout ? 10 : 12;
             }
 
-            GameObjectTypePicker.HeightRequest = useCompactLayout ? 24 : 32;
-            GameObjectTypePicker.FontSize = useCompactLayout ? 11 : 12;
+            GameObjectModeButton.HeightRequest = useCompactLayout ? 27 : 32;
+            GameObjectModeButton.FontSize = useCompactLayout ? 10 : 12;
             PreviousZoneButton.HeightRequest = NextZoneButton.HeightRequest =
                 useCompactLayout ? 27 : 32;
             PreviousZoneButton.WidthRequest = NextZoneButton.WidthRequest =
@@ -203,11 +203,8 @@ namespace CombatLR.mobile.Pages
                 Command = new Command(async () =>
                     await HandleBackNavigationAsync())
             });
-            GameObjectTypePicker.SelectedIndexChanged +=
-                GameObjectTypePicker_SelectedIndexChanged;
             _locationService = new LocationService();
             _gameObjectCoordinateService =  new GameObjectCoordinateService();
-            GameObjectTypePicker.SelectedIndex = 0;
             UpdateGameObjectControls();
 
 #if ANDROID
@@ -2123,7 +2120,7 @@ namespace CombatLR.mobile.Pages
     object? sender,
     EventArgs e)
         {
-            if (GameObjectTypePicker.SelectedIndex != 0)
+            if (_gameObjectMode != GameObjectMode.Zone)
                 return;
 
             // Open the graphical zone timeline. The previous handler toggled
@@ -2144,7 +2141,7 @@ namespace CombatLR.mobile.Pages
             object? sender,
             EventArgs e)
         {
-            if (GameObjectTypePicker.SelectedIndex == 0)
+            if (_gameObjectMode == GameObjectMode.Zone)
             {
                 // Delete Zone
                 if (_currentZoneIndex < 0 ||
@@ -2238,29 +2235,28 @@ namespace CombatLR.mobile.Pages
             UpdatePickupInfo();
         }
 
-        private void GameObjectTypePicker_SelectedIndexChanged(
-     object? sender,
-     EventArgs e)
+        private void GameObjectModeButton_Clicked(object? sender, EventArgs e)
         {
-            _gameObjectMode =
-                GameObjectTypePicker.SelectedIndex == 1
-                    ? GameObjectMode.Pickups
-                    : GameObjectMode.Zone;
+            // Toggle the mode directly; the Picker has been removed from the UI.
+            _gameObjectMode = _gameObjectMode == GameObjectMode.Zone
+                ? GameObjectMode.Pickups
+                : GameObjectMode.Zone;
 
-            if(_gameObjectMode == GameObjectMode.Pickups)
+            if (_gameObjectMode == GameObjectMode.Pickups)
             {
                 _currentPickupIndex = -1;
                 if (_currentZoneIndex >= 0 &&
-                  _currentZoneIndex < _gamePlan.Zones.Count)
+                    _currentZoneIndex < _gamePlan.Zones.Count &&
+                    _gamePlan.Zones[_currentZoneIndex].Pickups.Count > 0)
                 {
-                    if (_gamePlan.Zones[_currentZoneIndex].Pickups.Count != 0)
-                    {
-                        _currentPickupIndex = 0;
-                    }
+                    _currentPickupIndex = 0;
                 }
             }
 
-            
+            GameObjectModeButton.Text =
+                _gameObjectMode == GameObjectMode.Zone
+                    ? "MODE: ZONES  ›  PICKUPS"
+                    : "MODE: PICKUPS  ›  ZONES";
 
             UpdateGameObjectControls();
             RenderGameObjects();
