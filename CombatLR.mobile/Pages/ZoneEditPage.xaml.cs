@@ -31,10 +31,15 @@ public partial class ZoneEditPage : ContentPage
         if (isFinalZone)
             LifespanLabel.Text = "Lifespan (ignored):";
 
-        // A non-positive stored lifespan is displayed with the safe 5-minute default.
-        LifespanEntry.Text = (zone.LifespanSeconds <= 0
-            ? 5
-            : Math.Max(1, (int)Math.Round(zone.LifespanSeconds / 60.0))).ToString();
+        // Preserve a final zone's stored value exactly: it is ignored while
+        // final, but becomes the handover boundary if another zone is added.
+        // For other zones, retain the editor's safe 5-minute default.
+        var lifespanMinutes = isFinalZone
+            ? Math.Max(0, (int)Math.Round(zone.LifespanSeconds / 60.0))
+            : zone.LifespanSeconds <= 0
+                ? 5
+                : Math.Max(1, (int)Math.Round(zone.LifespanSeconds / 60.0));
+        LifespanEntry.Text = lifespanMinutes.ToString();
 
         UpdateActiveValue(RadiusEntry, "Radius", "m");
     }
