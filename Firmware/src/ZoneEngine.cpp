@@ -346,11 +346,6 @@ void ZoneEngine::UpdateZones(
                     static_cast<size_t>(
                         imminentZone)];
 
-            const Zone& previousZone =
-                zones[
-                    static_cast<size_t>(
-                        imminentZone - 1)];
-
             NotifyZoneMoveImminent(
                 zone,
                 imminentZone,
