@@ -152,7 +152,7 @@ jobs:
           EXPECTED_VERSION: ${{ steps.version.outputs.version }}
           EXPECTED_VERSION_CODE: ${{ steps.version.outputs.version_code }}
         run: |
-          $apkFiles = @(Get-ChildItem publish/android -Filter "CombatLR-Mobile-v*.apk" -File)
+          $apkFiles = @(Get-ChildItem publish/android -Filter "*-Signed.apk" -File)
           if ($apkFiles.Count -ne 1) { throw "Expected exactly one signed APK, found $($apkFiles.Count)." }
 
           $buildTools = Join-Path $env:ANDROID_HOME "build-tools"
@@ -203,7 +203,7 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          $apkFiles = @(Get-ChildItem publish/android -Filter "CombatLR-Mobile-v*.apk" -File)
+          $apkFiles = @(Get-ChildItem publish/android -Filter "*-Signed.apk" -File)
           $aabFiles = @(Get-ChildItem publish/android-aab -Filter "CombatLR-Mobile-v*.aab" -File)
           if ($apkFiles.Count -ne 1) { throw "Expected exactly one signed APK, found $($apkFiles.Count)." }
           if ($aabFiles.Count -ne 1) { throw "Expected exactly one signed Android App Bundle, found $($aabFiles.Count)." }
@@ -270,9 +270,9 @@ jobs:
           $tag = "${{ github.ref_name }}"
           $version = "${{ steps.version.outputs.version }}"
           $apkFiles = @(Get-ChildItem publish/android -Filter "CombatLR-Mobile-v*.apk" -File)
-          $apkChecksumFiles = @(Get-ChildItem publish/android -Filter "*-Signed.apk.sha256" -File)
+          $apkChecksumFiles = @(Get-ChildItem publish/android -Filter "CombatLR-Mobile-v*.apk.sha256" -File)
           $aabFiles = @(Get-ChildItem publish/android-aab -Filter "CombatLR-Mobile-v*.aab" -File)
-          $aabChecksumFiles = @(Get-ChildItem publish/android-aab -Filter "*-Signed.aab.sha256" -File)
+          $aabChecksumFiles = @(Get-ChildItem publish/android-aab -Filter "CombatLR-Mobile-v*.aab.sha256" -File)
 
           if ($apkFiles.Count -ne 1) { throw "Expected exactly one APK, found $($apkFiles.Count)." }
           if ($apkChecksumFiles.Count -ne 1) { throw "Expected exactly one APK checksum, found $($apkChecksumFiles.Count)." }
