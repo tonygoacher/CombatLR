@@ -182,8 +182,8 @@ namespace CombatLR.mobile.Pages
                 button.FontSize = useCompactLayout ? 10 : 12;
             }
 
-            GameObjectTypePicker.HeightRequest = useCompactLayout ? 24 : 32;
-            GameObjectTypePicker.FontSize = useCompactLayout ? 11 : 12;
+            GameObjectModeButton.HeightRequest = useCompactLayout ? 27 : 32;
+            GameObjectModeButton.FontSize = useCompactLayout ? 10 : 12;
             PreviousZoneButton.HeightRequest = NextZoneButton.HeightRequest =
                 useCompactLayout ? 27 : 32;
             PreviousZoneButton.WidthRequest = NextZoneButton.WidthRequest =
@@ -203,11 +203,8 @@ namespace CombatLR.mobile.Pages
                 Command = new Command(async () =>
                     await HandleBackNavigationAsync())
             });
-            GameObjectTypePicker.SelectedIndexChanged +=
-                GameObjectTypePicker_SelectedIndexChanged;
             _locationService = new LocationService();
             _gameObjectCoordinateService =  new GameObjectCoordinateService();
-            GameObjectTypePicker.SelectedIndex = 0;
             UpdateGameObjectControls();
 
 #if ANDROID
@@ -2236,6 +2233,14 @@ namespace CombatLR.mobile.Pages
             UpdateGameObjectControls();
             RenderPickups();
             UpdatePickupInfo();
+        }
+
+        private void GameObjectModeButton_Clicked(object? sender, EventArgs e)
+        {
+            // A tap immediately switches between zone and pickup editing.
+            GameObjectTypePicker_SelectedIndexChanged(
+                sender,
+                EventArgs.Empty);
         }
 
         private void GameObjectTypePicker_SelectedIndexChanged(
