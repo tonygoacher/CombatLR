@@ -2120,7 +2120,7 @@ namespace CombatLR.mobile.Pages
     object? sender,
     EventArgs e)
         {
-            if (GameObjectTypePicker.SelectedIndex != 0)
+            if (_gameObjectMode != GameObjectMode.Zone)
                 return;
 
             // Open the graphical zone timeline. The previous handler toggled
@@ -2141,7 +2141,7 @@ namespace CombatLR.mobile.Pages
             object? sender,
             EventArgs e)
         {
-            if (GameObjectTypePicker.SelectedIndex == 0)
+            if (_gameObjectMode == GameObjectMode.Zone)
             {
                 // Delete Zone
                 if (_currentZoneIndex < 0 ||
@@ -2237,43 +2237,26 @@ namespace CombatLR.mobile.Pages
 
         private void GameObjectModeButton_Clicked(object? sender, EventArgs e)
         {
-            // A tap immediately switches between zone and pickup editing.
-            GameObjectTypePicker.SelectedIndex =
-                GameObjectTypePicker.SelectedIndex == 0 ? 1 : 0;
+            // Toggle the mode directly; the Picker has been removed from the UI.
+            _gameObjectMode = _gameObjectMode == GameObjectMode.Zone
+                ? GameObjectMode.Pickups
+                : GameObjectMode.Zone;
 
-            GameObjectTypePicker_SelectedIndexChanged(
-                sender,
-                EventArgs.Empty);
-        }
-
-        private void GameObjectTypePicker_SelectedIndexChanged(
-     object? sender,
-     EventArgs e)
-        {
-            _gameObjectMode =
-                GameObjectTypePicker.SelectedIndex == 1
-                    ? GameObjectMode.Pickups
-                    : GameObjectMode.Zone;
+            if (_gameObjectMode == GameObjectMode.Pickups)
+            {
+                _currentPickupIndex = -1;
+                if (_currentZoneIndex >= 0 &&
+                    _currentZoneIndex < _gamePlan.Zones.Count &&
+                    _gamePlan.Zones[_currentZoneIndex].Pickups.Count > 0)
+                {
+                    _currentPickupIndex = 0;
+                }
+            }
 
             GameObjectModeButton.Text =
                 _gameObjectMode == GameObjectMode.Zone
                     ? "MODE: ZONES  ›  PICKUPS"
                     : "MODE: PICKUPS  ›  ZONES";
-
-            if(_gameObjectMode == GameObjectMode.Pickups)
-            {
-                _currentPickupIndex = -1;
-                if (_currentZoneIndex >= 0 &&
-                  _currentZoneIndex < _gamePlan.Zones.Count)
-                {
-                    if (_gamePlan.Zones[_currentZoneIndex].Pickups.Count != 0)
-                    {
-                        _currentPickupIndex = 0;
-                    }
-                }
-            }
-
-            
 
             UpdateGameObjectControls();
             RenderGameObjects();
