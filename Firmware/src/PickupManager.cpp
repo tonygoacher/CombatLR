@@ -185,11 +185,6 @@ void PickupManager::ActivatePickup(
     active.pickup = &pickup;
     _activePickups.push_back(active);
 
-    // Only notify if pickup has a zone zero spawn time
-    if(pickup.spawnTimeSeconds > 0)
-    {
-        NotifyPickupActivated(pickup.id);
-    }        
 }
 
 
@@ -244,9 +239,20 @@ void PickupManager::UpdateWidgetVisibility()
         }
 
         if (shouldBeVisible && !pickup.widgetVisible)
+        {
             pickup.widgetVisible = AddPickupWidget(pickup);
+
+            // Notify only when a scheduled pickup is successfully displayed.
+            if (pickup.widgetVisible &&
+                hasSpawnTime)
+            {
+                NotifyPickupActivated(pickup.id);
+            }
+        }
         else if (!shouldBeVisible && pickup.widgetVisible)
+        {
             RemovePickupWidget(pickup);
+        }
     }
 }
 
