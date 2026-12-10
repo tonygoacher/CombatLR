@@ -448,7 +448,7 @@ public sealed class ZoneTimelinePage : ContentPage
                     : hasTransition ? transitionStart : Math.Min(expiryMinute, endMinute);
                 DrawSegment(canvas, i, new RectF(axisStartX + (float)startMinute * ppm, y,
                     Math.Max(0, (float)(Math.Min(blueEnd, endMinute) - startMinute) * ppm), BarHeight),
-                    "#2878D0", $"{Math.Max(0, Math.Round((blueEnd - startMinute), MidpointRounding.AwayFromZero)):0}m", true);
+                    "#2878D0", i == zones.Count - 1 ? "∞" : $"{Math.Max(0, Math.Round((blueEnd - startMinute), MidpointRounding.AwayFromZero)):0}m", true);
 
                 if (hasTransition)
                 {
