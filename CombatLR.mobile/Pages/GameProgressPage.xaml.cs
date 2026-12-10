@@ -142,10 +142,14 @@ public partial class GameProgressPage : ContentPage
 
         if (currentIndex < 0)
         {
-            CurrentZoneLabel.Text = "Not started";
+            var upcoming = zones.FirstOrDefault(zone => zone.StartTime > gameTime);
+            CurrentZoneLabel.Text = gameTime < zones[0].StartTime
+                ? "Not started"
+                : "No active zone";
             TimeLeftLabel.Text = "—";
-            NextZoneLabel.Text = FormatDuration(
-                Math.Max(0, zones[0].StartTime - gameTime));
+            NextZoneLabel.Text = upcoming is null
+                ? "No further zones"
+                : FormatDuration(upcoming.StartTime - gameTime);
             TransitionLabel.Text = "";
             return;
         }
@@ -304,9 +308,8 @@ public partial class GameProgressPage : ContentPage
             return;
 
         // During dispersal, show the first zone at its planned geometry.
-        // Once the game clock starts, interpolate the circle exactly as the
-        // firmware does: it starts at next.StartTime - overlap and finishes
-        // at next.StartTime.
+        // Once the game clock starts, interpolate from the current zone to
+        // the next zone between next.StartTime and the current zone's expiry.
         if (!showFirstZone &&
             to is not null && fromEnd != int.MaxValue && to.StartTime < fromEnd)
         {
