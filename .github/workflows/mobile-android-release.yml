@@ -146,6 +146,32 @@ jobs:
             throw "Android APK publish failed with exit code $LASTEXITCODE"
           }
 
+      - name: Verify APK package version
+        shell: pwsh
+        env:
+          EXPECTED_VERSION: ${{ steps.version.outputs.version }}
+          EXPECTED_VERSION_CODE: ${{ steps.version.outputs.version_code }}
+        run: |
+          $apkFiles = @(Get-ChildItem publish/android -Filter "*-Signed.apk" -File)
+          if ($apkFiles.Count -ne 1) { throw "Expected exactly one signed APK, found $($apkFiles.Count)." }
+
+          $buildTools = Join-Path $env:ANDROID_HOME "build-tools"
+          $aapt = Get-ChildItem $buildTools -Filter "aapt.exe" -Recurse -File |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1
+          if ($null -eq $aapt) { throw "Android aapt.exe was not found; cannot verify APK version metadata." }
+
+          $badging = & $aapt.FullName dump badging $apkFiles[0].FullName
+          if ($LASTEXITCODE -ne 0) { throw "Unable to read APK manifest metadata." }
+          $packageLine = $badging | Where-Object { $_ -match "^package:" } | Select-Object -First 1
+          Write-Host "APK package metadata: $packageLine"
+          if ($packageLine -notmatch "versionName='$([regex]::Escape($env:EXPECTED_VERSION))'") {
+            throw "APK versionName does not match release version $env:EXPECTED_VERSION."
+          }
+          if ($packageLine -notmatch "versionCode='$([regex]::Escape($env:EXPECTED_VERSION_CODE))'") {
+            throw "APK versionCode does not match expected code $env:EXPECTED_VERSION_CODE."
+          }
+
       - name: Publish signed Android App Bundle
         shell: pwsh
         env:
