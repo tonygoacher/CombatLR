@@ -115,6 +115,7 @@
                     </HorizontalStackLayout>
 
                     <Label
+                        x:Name="LifespanLabel"
                         Grid.Row="2"
                         Grid.Column="0"
                         Text="Lifespan:"
@@ -136,6 +137,7 @@
                             TextChanged="NumericEntry_TextChanged"
                             Focused="NumericEntry_Focused" />
                         <Label
+                            x:Name="LifespanUnitLabel"
                             Text="min"
                             TextColor="White"
                             VerticalTextAlignment="Center" />

@@ -110,13 +110,9 @@ void ZoneEngine::UpdateZones(
     }
 
     /*
-     * Start the visual transition before the new zone's
-     * start time. The duration is simply the difference
-     * between the two GamePlan start times.
-     *
-     * This is deliberately started by the imminent-zone
-     * mechanism, so the transition can last for the whole
-     * overlap period rather than merely the final 20s.
+     * The next zone's start time marks the beginning of the
+     * transition. The previous zone remains in control until
+     * its lifespan expires; that expiry marks the hand-over.
      */
     if (!_zoneTransitionActive &&
         _currentZoneIndex >= 0 &&
@@ -140,25 +136,21 @@ void ZoneEngine::UpdateZones(
         if (fromZone.lifespanSeconds != NO_LIFESPAN &&
             toZone.startTime < fromEnd)
         {
-            const uint32_t overlapSeconds =
-                fromEnd - toZone.startTime;
-
-            const uint32_t transitionStartTime =
-                toZone.startTime - overlapSeconds;
-
-            if (gameTimeSeconds >= transitionStartTime &&
-                gameTimeSeconds < toZone.startTime)
+            if (gameTimeSeconds >= toZone.startTime &&
+                gameTimeSeconds < fromEnd)
             {
                 StartZoneTransition(
                     _currentZoneIndex,
-                    _currentZoneIndex + 1);
+                    _currentZoneIndex + 1,
+                    gameTimeSeconds);
             }
         }
     }
 
     /*
-     * The new zone takes ownership exactly at its start
-     * time. The renderer does not perform this operation.
+     * The new zone takes ownership when the previous zone's
+     * lifespan expires. The renderer does not perform this
+     * operation.
      */
     if (_zoneTransitionActive)
     {
@@ -169,7 +161,16 @@ void ZoneEngine::UpdateZones(
         
        
 
-        if (gameTimeSeconds >= toZone.startTime)
+        const Zone& fromZone =
+            zones[
+                static_cast<size_t>(
+                    _zoneTransition.fromZoneIndex)];
+
+        const uint32_t fromEnd =
+            fromZone.startTime +
+            fromZone.lifespanSeconds;
+
+        if (gameTimeSeconds >= fromEnd)
         {
             CompleteZoneTransition();
         }
@@ -316,13 +317,8 @@ void ZoneEngine::UpdateZones(
             continue;
         }
 
-        const uint32_t overlapSeconds =
-            previousZoneEnd -
-            zone.startTime;
-
         const uint32_t transitionStartTime =
-            zone.startTime -
-            overlapSeconds;
+            zone.startTime;
 
         if (gameTimeSeconds < transitionStartTime)
         {
@@ -350,44 +346,6 @@ void ZoneEngine::UpdateZones(
                     static_cast<size_t>(
                         imminentZone)];
 
-            const Zone& previousZone =
-                zones[
-                    static_cast<size_t>(
-                        imminentZone - 1)];
-
-            const uint32_t previousZoneEnd =
-                previousZone.startTime +
-                previousZone.lifespanSeconds;
-
-            const uint32_t overlapSeconds =
-                previousZoneEnd -
-                zone.startTime;
-
-            const uint32_t transitionStartTime =
-                zone.startTime -
-                overlapSeconds;
-
-            NotifyZoneMoveImminent(
-                zone,
-                imminentZone,
-                transitionStartTime -
-                    gameTimeSeconds);
-
-            _imminentZoneIndex =
-                imminentZone;
-        }
-    }
-
-    if (imminentZone >= 0)
-    {
-        if (_imminentZoneIndex !=
-            imminentZone)
-        {
-            const Zone& zone =
-                zones[
-                    static_cast<size_t>(
-                        imminentZone)];
-
             NotifyZoneMoveImminent(
                 zone,
                 imminentZone,
@@ -398,6 +356,7 @@ void ZoneEngine::UpdateZones(
                 imminentZone;
         }
     }
+
     else
     {
         _imminentZoneIndex = -1;
@@ -564,7 +523,8 @@ void ZoneEngine::UpdateZoneTransition()
 
 void ZoneEngine::StartZoneTransition(
     int fromZoneIndex,
-    int toZoneIndex)
+    int toZoneIndex,
+    uint32_t gameTimeSeconds)
 {
     Serial.println("Zone moving");
     const std::vector<Zone>& zones =
@@ -623,14 +583,17 @@ void ZoneEngine::StartZoneTransition(
         overlapSeconds * 1000UL;
 
     /*
-     * The transition starts at:
-     *
-     *     next zone start - overlap
-     *
-     * and finishes exactly when the next zone starts.
+     * The transition starts at the next zone's configured
+     * start time and finishes at the previous zone's expiry.
+     * Account for any delay between that game time and this
+     * update so the animation remains aligned to game time.
      */
+    const uint32_t elapsedTransitionSeconds =
+        gameTimeSeconds - toZone.startTime;
+
     _transitionStartMillis =
-        millis();
+        millis() -
+        elapsedTransitionSeconds * 1000UL;
 
     _transitionPacer.PacerReset();
 
@@ -689,14 +652,8 @@ void ZoneEngine::CompleteZoneTransition()
             static_cast<size_t>(
                 oldZoneIndex)];
 
-    // The old zone may still be within its configured lifespan after
-    // the hand-over. Remove its visual zone marker now, but retain the
-    // active-zone record and pickups until the old zone actually expires.
-    // The normal expiry pass will then remove the remaining objects.
-    _displayManager.Send(
-        std::unique_ptr<IDisplayCommand>(
-            new RemoveWidgetCommand(oldZone.id)));
-
+    // The normal expiry pass in UpdateZones removes the old zone marker,
+    // active record and pickups before the new zone's pickups are updated.
     _zoneTransitionActive =
         false;
 
@@ -721,6 +678,17 @@ bool ZoneEngine::IsZoneActive(
         zone.startTime)
     {
         return false;
+    }
+
+    // The final zone has no successor to hand over to. Keep it
+    // active indefinitely, regardless of its configured lifespan.
+    const std::vector<Zone>& zones =
+        _gamePlan.GetZones();
+
+    if (!zones.empty() &&
+        &zone == &zones.back())
+    {
+        return true;
     }
 
     if (zone.lifespanSeconds ==

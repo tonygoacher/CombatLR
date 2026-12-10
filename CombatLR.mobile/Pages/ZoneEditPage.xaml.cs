@@ -11,7 +11,8 @@ public partial class ZoneEditPage : ContentPage
 
     public ZoneEditPage(
         GameZone zone,
-        int zoneNumber)
+        int zoneNumber,
+        bool isFinalZone)
     {
         InitializeComponent();
 
@@ -24,10 +25,21 @@ public partial class ZoneEditPage : ContentPage
             zone.RadiusMetres.ToString("0.0");
         // The editor uses whole minutes; GamePlan/JSON remain seconds.
         StartTimeEntry.Text = Math.Max(0, (int)Math.Round(zone.StartTime / 60.0)).ToString();
-        // A non-positive stored lifespan is displayed with the safe 5-minute default.
-        LifespanEntry.Text = (zone.LifespanSeconds <= 0
-            ? 5
-            : Math.Max(1, (int)Math.Round(zone.LifespanSeconds / 60.0))).ToString();
+        // A final zone has no successor, so its lifespan does not expire it.
+        // Keep the value editable: it becomes the handover boundary if a zone
+        // is added after this one.
+        if (isFinalZone)
+            LifespanLabel.Text = "Lifespan (ignored):";
+
+        // Preserve a final zone's stored value exactly: it is ignored while
+        // final, but becomes the handover boundary if another zone is added.
+        // For other zones, retain the editor's safe 5-minute default.
+        var lifespanMinutes = isFinalZone
+            ? Math.Max(0, (int)Math.Round(zone.LifespanSeconds / 60.0))
+            : zone.LifespanSeconds <= 0
+                ? 5
+                : Math.Max(1, (int)Math.Round(zone.LifespanSeconds / 60.0));
+        LifespanEntry.Text = lifespanMinutes.ToString();
 
         UpdateActiveValue(RadiusEntry, "Radius", "m");
     }

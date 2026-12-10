@@ -134,7 +134,8 @@ private:
 
     void StartZoneTransition(
         int fromZoneIndex,
-        int toZoneIndex);
+        int toZoneIndex,
+        uint32_t gameTimeSeconds);
 
     void CompleteZoneTransition();
 
