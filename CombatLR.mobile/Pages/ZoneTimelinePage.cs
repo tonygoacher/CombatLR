@@ -205,12 +205,13 @@ public sealed class ZoneTimelinePage : ContentPage
 
         var latestStart = zones.Max(z => Math.Max(0, z.StartTime / 60));
         var finiteEnds = zones
+            .Take(Math.Max(0, zones.Count - 1))
             .Where(z => z.LifespanSeconds > 0 && z.LifespanSeconds < EffectivelyUnboundedLifespanSeconds)
             .Select(z => (long)Math.Max(0, z.StartTime) + z.LifespanSeconds)
             .ToList();
         var endSeconds = Math.Max((long)(latestStart + 30) * 60,
             finiteEnds.Count > 0 ? finiteEnds.Max() : (long)(latestStart + 30) * 60);
-        // A very large lifespan is the existing sentinel for a practically permanent final zone.
+        // The final zone has no successor, so its configured lifespan is ignored.
         return (int)Math.Clamp((endSeconds + 59) / 60, 30L, 1440L);
     }
 
@@ -240,7 +241,10 @@ public sealed class ZoneTimelinePage : ContentPage
         var originalLifespans = zones.Select(z => z.LifespanSeconds).ToArray();
 
         var zone = zones[zoneIndex];
-        var editPage = new ZoneEditPage(zone, zoneIndex + 1);
+        var editPage = new ZoneEditPage(
+            zone,
+            zoneIndex + 1,
+            zoneIndex == zones.Count - 1);
         await Navigation.PushModalAsync(editPage);
         var changed = await editPage.Completion;
         if (!changed)
@@ -437,7 +441,11 @@ public sealed class ZoneTimelinePage : ContentPage
                 canvas.FillColor = Color.FromArgb("#263542");
                 canvas.FillRoundedRectangle(axisStartX, y, endMinute * ppm, BarHeight, 4);
 
-                var blueEnd = hasTransition ? transitionStart : Math.Min(expiryMinute, endMinute);
+                // A zone with a successor ends at its expiry. The final
+                // zone has no handover, so it remains active across the timeline.
+                var blueEnd = i == zones.Count - 1
+                    ? endMinute
+                    : hasTransition ? transitionStart : Math.Min(expiryMinute, endMinute);
                 DrawSegment(canvas, i, new RectF(axisStartX + (float)startMinute * ppm, y,
                     Math.Max(0, (float)(Math.Min(blueEnd, endMinute) - startMinute) * ppm), BarHeight),
                     "#2878D0", $"{Math.Max(0, Math.Round((blueEnd - startMinute), MidpointRounding.AwayFromZero)):0}m", true);
