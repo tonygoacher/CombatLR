@@ -204,7 +204,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           $apkFiles = @(Get-ChildItem publish/android -Filter "*-Signed.apk" -File)
-          $aabFiles = @(Get-ChildItem publish/android-aab -Filter "CombatLR-Mobile-v*.aab" -File)
+          $aabFiles = @(Get-ChildItem publish/android-aab -Filter "*-Signed.aab" -File)
           if ($apkFiles.Count -ne 1) { throw "Expected exactly one signed APK, found $($apkFiles.Count)." }
           if ($aabFiles.Count -ne 1) { throw "Expected exactly one signed Android App Bundle, found $($aabFiles.Count)." }
 
