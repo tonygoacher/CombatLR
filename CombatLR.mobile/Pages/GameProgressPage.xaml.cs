@@ -138,8 +138,7 @@ public partial class GameProgressPage : ContentPage
             return;
         }
 
-        int currentIndex = zones.FindLastIndex(
-            zone => zone.StartTime <= gameTime);
+        int currentIndex = FindCurrentZoneIndex(zones, gameTime);
 
         if (currentIndex < 0)
         {
@@ -156,15 +155,14 @@ public partial class GameProgressPage : ContentPage
             ? zones[currentIndex + 1]
             : null;
 
-        int currentEnd = current.LifespanSeconds == 0
+        // The final zone has no successor, so it never expires.
+        int currentEnd = next is null || current.LifespanSeconds == 0
             ? int.MaxValue
             : current.StartTime + current.LifespanSeconds;
 
-        // When zones overlap, the old zone remains current only until
-        // the next zone's start time (the transition completes there).
-        int activeEnd = next is null
-            ? currentEnd
-            : Math.Min(currentEnd, next.StartTime);
+        // The current zone remains in control throughout the transition.
+        // Handover occurs only when its lifespan expires.
+        int activeEnd = currentEnd;
 
         // A zone whose lifespan has expired is no longer active while the
         // next zone is still waiting to start.
@@ -198,13 +196,13 @@ public partial class GameProgressPage : ContentPage
             ? 0
             : Math.Max(0, currentEnd - next.StartTime);
 
-        int transitionStart = next.StartTime - overlap;
-
+        // Transition begins at the next zone's configured start time and
+        // finishes at the current zone's expiry.
         if (overlap > 0 &&
-            gameTime >= transitionStart &&
-            gameTime < next.StartTime)
+            gameTime >= next.StartTime &&
+            gameTime < currentEnd)
         {
-            double progress = (double)(gameTime - transitionStart) / overlap;
+            double progress = (double)(gameTime - next.StartTime) / overlap;
             TransitionLabel.Text =
                 $"TRANSITION TO ZONE {currentIndex + 2}  " +
                 $"{progress * 100:0}%";
@@ -213,6 +211,37 @@ public partial class GameProgressPage : ContentPage
         {
             TransitionLabel.Text = "";
         }
+    }
+
+    private static int FindCurrentZoneIndex(
+        IReadOnlyList<GameZone> zones,
+        int gameTime)
+    {
+        if (zones.Count == 0 || gameTime < zones[0].StartTime)
+            return -1;
+
+        int currentIndex = 0;
+
+        for (int i = 1; i < zones.Count; i++)
+        {
+            var previous = zones[i - 1];
+            int previousEnd = previous.LifespanSeconds == 0
+                ? int.MaxValue
+                : previous.StartTime + previous.LifespanSeconds;
+
+            // During an overlap, retain the previous zone until its expiry.
+            if (gameTime < previousEnd)
+                break;
+
+            // If the previous zone expires before the next starts, there is
+            // a genuine gap with no active zone.
+            if (gameTime < zones[i].StartTime)
+                return -1;
+
+            currentIndex = i;
+        }
+
+        return currentIndex;
     }
 
     private static string GetFirstZoneCountdown(
@@ -254,7 +283,7 @@ public partial class GameProgressPage : ContentPage
         var zones = sourceZones.OrderBy(zone => zone.StartTime).ToList();
         int currentIndex = showFirstZone
             ? (zones.Count > 0 ? 0 : -1)
-            : zones.FindLastIndex(zone => zone.StartTime <= gameTime);
+            : FindCurrentZoneIndex(zones, gameTime);
         if (currentIndex < 0)
             return;
 
@@ -265,12 +294,13 @@ public partial class GameProgressPage : ContentPage
         double north = from.NorthMetres;
         double radius = from.RadiusMetres;
 
-        int fromEnd = from.LifespanSeconds == 0
+        // The final zone remains active indefinitely. For other zones,
+        // their lifespan expiry is the handover point to the next zone.
+        int fromEnd = to is null || from.LifespanSeconds == 0
             ? int.MaxValue
             : from.StartTime + from.LifespanSeconds;
 
-        int activeEnd = to is null ? fromEnd : Math.Min(fromEnd, to.StartTime);
-        if (!showFirstZone && gameTime >= activeEnd)
+        if (!showFirstZone && gameTime >= fromEnd)
             return;
 
         // During dispersal, show the first zone at its planned geometry.
@@ -281,11 +311,12 @@ public partial class GameProgressPage : ContentPage
             to is not null && fromEnd != int.MaxValue && to.StartTime < fromEnd)
         {
             int overlap = fromEnd - to.StartTime;
-            int transitionStart = to.StartTime - overlap;
 
-            if (gameTime >= transitionStart && gameTime < to.StartTime)
+            // Match the firmware: movement begins when the next zone starts
+            // and reaches its target when the previous zone expires.
+            if (gameTime >= to.StartTime && gameTime < fromEnd)
             {
-                double progress = (double)(gameTime - transitionStart) / overlap;
+                double progress = (double)(gameTime - to.StartTime) / overlap;
                 east += (to.EastMetres - east) * progress;
                 north += (to.NorthMetres - north) * progress;
                 radius += (to.RadiusMetres - radius) * progress;
