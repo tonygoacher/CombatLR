@@ -2238,6 +2238,9 @@ namespace CombatLR.mobile.Pages
         private void GameObjectModeButton_Clicked(object? sender, EventArgs e)
         {
             // A tap immediately switches between zone and pickup editing.
+            GameObjectTypePicker.SelectedIndex =
+                GameObjectTypePicker.SelectedIndex == 0 ? 1 : 0;
+
             GameObjectTypePicker_SelectedIndexChanged(
                 sender,
                 EventArgs.Empty);
@@ -2251,6 +2254,11 @@ namespace CombatLR.mobile.Pages
                 GameObjectTypePicker.SelectedIndex == 1
                     ? GameObjectMode.Pickups
                     : GameObjectMode.Zone;
+
+            GameObjectModeButton.Text =
+                _gameObjectMode == GameObjectMode.Zone
+                    ? "MODE: ZONES  ›  PICKUPS"
+                    : "MODE: PICKUPS  ›  ZONES";
 
             if(_gameObjectMode == GameObjectMode.Pickups)
             {
