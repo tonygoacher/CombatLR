@@ -285,7 +285,6 @@
                     Text="MODE: ZONES"
                     HeightRequest="32"
                     FontSize="12"
-                    BackgroundColor="#334155"
                     TextColor="White"
                     Clicked="GameObjectModeButton_Clicked" />
 
