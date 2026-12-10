@@ -140,6 +140,11 @@ bool PickupManager::IsZoneActive(
     if (gameTimeSeconds < zone.startTime)
         return false;
 
+    // The final zone has no successor to hand over to, so its
+    // configured lifespan must not make the game lose its current zone.
+    if (!zones.empty() && &zone == &zones.back())
+        return true;
+
     if (zone.lifespanSeconds == NO_LIFESPAN)
         return true;
 
