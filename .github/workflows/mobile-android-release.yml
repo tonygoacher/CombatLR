@@ -198,6 +198,22 @@ jobs:
             throw "Android App Bundle publish failed with exit code $LASTEXITCODE"
           }
 
+      - name: Rename Android packages with release version
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $apkFiles = @(Get-ChildItem publish/android -Filter "*-Signed.apk" -File)
+          $aabFiles = @(Get-ChildItem publish/android-aab -Filter "*-Signed.aab" -File)
+          if ($apkFiles.Count -ne 1) { throw "Expected exactly one signed APK, found $($apkFiles.Count)." }
+          if ($aabFiles.Count -ne 1) { throw "Expected exactly one signed Android App Bundle, found $($aabFiles.Count)." }
+
+          $apkName = "CombatLR-Mobile-v$env:VERSION.apk"
+          $aabName = "CombatLR-Mobile-v$env:VERSION.aab"
+          Move-Item -LiteralPath $apkFiles[0].FullName -Destination (Join-Path $apkFiles[0].DirectoryName $apkName)
+          Move-Item -LiteralPath $aabFiles[0].FullName -Destination (Join-Path $aabFiles[0].DirectoryName $aabName)
+          Write-Host "Prepared release packages: $apkName and $aabName"
+
       - name: Upload diagnostic Android packages
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
@@ -213,8 +229,8 @@ jobs:
         if: github.event_name == 'push'
         shell: pwsh
         run: |
-          $apkFiles = @(Get-ChildItem publish/android -Filter "*-Signed.apk" -File)
-          $aabFiles = @(Get-ChildItem publish/android-aab -Filter "*-Signed.aab" -File)
+          $apkFiles = @(Get-ChildItem publish/android -Filter "CombatLR-Mobile-v*.apk" -File)
+          $aabFiles = @(Get-ChildItem publish/android-aab -Filter "CombatLR-Mobile-v*.aab" -File)
           if ($apkFiles.Count -ne 1) { throw "Expected exactly one signed APK, found $($apkFiles.Count)." }
           if ($aabFiles.Count -ne 1) { throw "Expected exactly one signed Android App Bundle, found $($aabFiles.Count)." }
           $apk = $apkFiles[0]
@@ -253,10 +269,10 @@ jobs:
         run: |
           $tag = "${{ github.ref_name }}"
           $version = "${{ steps.version.outputs.version }}"
-          $apkFiles = @(Get-ChildItem publish/android -Filter "*-Signed.apk" -File)
-          $apkChecksumFiles = @(Get-ChildItem publish/android -Filter "*-Signed.apk.sha256" -File)
-          $aabFiles = @(Get-ChildItem publish/android-aab -Filter "*-Signed.aab" -File)
-          $aabChecksumFiles = @(Get-ChildItem publish/android-aab -Filter "*-Signed.aab.sha256" -File)
+          $apkFiles = @(Get-ChildItem publish/android -Filter "CombatLR-Mobile-v*.apk" -File)
+          $apkChecksumFiles = @(Get-ChildItem publish/android -Filter "CombatLR-Mobile-v*.apk.sha256" -File)
+          $aabFiles = @(Get-ChildItem publish/android-aab -Filter "CombatLR-Mobile-v*.aab" -File)
+          $aabChecksumFiles = @(Get-ChildItem publish/android-aab -Filter "CombatLR-Mobile-v*.aab.sha256" -File)
 
           if ($apkFiles.Count -ne 1) { throw "Expected exactly one APK, found $($apkFiles.Count)." }
           if ($apkChecksumFiles.Count -ne 1) { throw "Expected exactly one APK checksum, found $($apkChecksumFiles.Count)." }
