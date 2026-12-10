@@ -623,7 +623,8 @@ namespace CombatLR.mobile.Pages
                 var zoneEditPage =
                     new ZoneEditPage(
                         zone,
-                        _currentZoneIndex + 1);
+                        _currentZoneIndex + 1,
+                        _currentZoneIndex == _gamePlan.Zones.Count - 1);
 
                 await Navigation.PushModalAsync(zoneEditPage);
 
