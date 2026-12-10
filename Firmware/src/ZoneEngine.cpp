@@ -652,13 +652,8 @@ void ZoneEngine::CompleteZoneTransition()
             static_cast<size_t>(
                 oldZoneIndex)];
 
-    // The old zone has reached its configured expiry. Remove its visual
-    // marker here; the normal expiry pass below removes its active record
-    // and pickups before the new zone's pickups are updated.
-    _displayManager.Send(
-        std::unique_ptr<IDisplayCommand>(
-            new RemoveWidgetCommand(oldZone.id)));
-
+    // The normal expiry pass in UpdateZones removes the old zone marker,
+    // active record and pickups before the new zone's pickups are updated.
     _zoneTransitionActive =
         false;
 
