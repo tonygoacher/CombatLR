@@ -1934,7 +1934,10 @@ namespace CombatLR.mobile.Pages
                 $"N: {zone.NorthMetres:F1} m\n" +
                 $"Radius: {zone.RadiusMetres:F1} m\n" +
                 $"Start: {zone.StartTime}\n" +
-                $"Lifespan: {zone.LifespanSeconds}";
+                $"Lifespan: {zone.LifespanSeconds}" +
+                (_currentZoneIndex == _gamePlan.Zones.Count - 1
+                    ? " (ignored for final zone)"
+                    : "");
         }
 
         private int GetNewZoneStartTime()
