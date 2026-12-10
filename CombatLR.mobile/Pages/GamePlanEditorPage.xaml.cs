@@ -1235,38 +1235,36 @@ namespace CombatLR.mobile.Pages
 
             _gamePlan.Home = newHome;
 
-            // Recalculate every existing zone relative
-            // to the new Home.
+            // Recalculate every zone and pickup relative to the new Home.
+            // Their GPS positions were captured using the old Home above, so
+            // changing the origin does not move any game object on the map.
             if (oldHome is not null)
             {
-                for (var i = 0;
-                     i < _gamePlan.Zones.Count;
-                     i++)
+                for (var i = 0; i < _gamePlan.Zones.Count; i++)
                 {
-                    var zone =
-                        _gamePlan.Zones[i];
+                    var zone = _gamePlan.Zones[i];
+                    var zoneGps = zoneGpsPositions[i];
 
-                    var pickupPositions =
-                        pickupGpsPositions[i];
+                    var zoneLocal = _gameObjectCoordinateService.GpsToLocal(
+                        newHome,
+                        zoneGps.Latitude,
+                        zoneGps.Longitude);
 
-                    for (var j = 0;
-                         j < zone.Pickups.Count;
-                         j++)
+                    zone.EastMetres = zoneLocal.EastMetres;
+                    zone.NorthMetres = zoneLocal.NorthMetres;
+
+                    var pickupPositions = pickupGpsPositions[i];
+
+                    for (var j = 0; j < zone.Pickups.Count; j++)
                     {
-                        var gps =
-                            pickupPositions[j];
+                        var pickupGps = pickupPositions[j];
+                        var pickupLocal = _gameObjectCoordinateService.GpsToLocal(
+                            newHome,
+                            pickupGps.Latitude,
+                            pickupGps.Longitude);
 
-                        var local =
-                            _gameObjectCoordinateService.GpsToLocal(
-                                newHome,
-                                gps.Latitude,
-                                gps.Longitude);
-
-                        zone.Pickups[j].EastMetres =
-                            local.EastMetres;
-
-                        zone.Pickups[j].NorthMetres =
-                            local.NorthMetres;
+                        zone.Pickups[j].EastMetres = pickupLocal.EastMetres;
+                        zone.Pickups[j].NorthMetres = pickupLocal.NorthMetres;
                     }
                 }
             }
