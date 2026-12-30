@@ -34,6 +34,35 @@ jobs:
       - name: Install PlatformIO
         run: python -m pip install --upgrade platformio
 
+      - name: Detect PlatformIO release environment
+        id: pio
+        working-directory: Firmware
+        shell: bash
+        run: |
+          set -euo pipefail
+          ENV_NAME="$(python - <<'PY'
+          import configparser
+
+          config = configparser.ConfigParser(interpolation=None)
+          config.read("platformio.ini")
+          defaults = config.get("platformio", "default_envs", fallback="").strip()
+          if defaults:
+              env_name = defaults.split(",")[0].strip()
+          else:
+              environments = [
+                  section.removeprefix("env:")
+                  for section in config.sections()
+                  if section.startswith("env:")
+              ]
+              if not environments:
+                  raise SystemExit("No PlatformIO environments found in platformio.ini")
+              env_name = environments[0]
+          print(env_name)
+          PY
+          )"
+          echo "name=$ENV_NAME" >> "$GITHUB_OUTPUT"
+          echo "Using PlatformIO release environment: $ENV_NAME"
+
       - name: Extract and validate firmware version
         id: version
         shell: bash
@@ -53,20 +82,24 @@ jobs:
         working-directory: Firmware
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
-        run: pio run -e esp32s3_n16r8
+          PIO_ENV: ${{ steps.pio.outputs.name }}
+        run: pio run -e "$PIO_ENV"
 
       - name: Build LittleFS filesystem
         working-directory: Firmware
-        run: pio run -e esp32s3_n16r8 -t buildfs
+        env:
+          PIO_ENV: ${{ steps.pio.outputs.name }}
+        run: pio run -e "$PIO_ENV" -t buildfs
 
       - name: Prepare release assets
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          PIO_ENV: ${{ steps.pio.outputs.name }}
         shell: bash
         run: |
           set -euo pipefail
 
-          BUILD_DIR="Firmware/.pio/build/esp32s3_n16r8"
+          BUILD_DIR="Firmware/.pio/build/$PIO_ENV"
           PACKAGE_DIR="$RUNNER_TEMP/factory-flash"
           TAG="firmware-v$VERSION"
           mkdir -p "$PACKAGE_DIR"
