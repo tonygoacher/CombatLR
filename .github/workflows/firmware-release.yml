@@ -53,11 +53,11 @@ jobs:
         working-directory: Firmware
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
-        run: pio run -e esp32s3
+        run: pio run -e esp32s3_n16r8
 
       - name: Build LittleFS filesystem
         working-directory: Firmware
-        run: pio run -e esp32s3 -t buildfs
+        run: pio run -e esp32s3_n16r8 -t buildfs
 
       - name: Prepare release assets
         env:
