@@ -87,7 +87,8 @@ namespace
      */
     std::vector<size_t> SelectEvenlyDistributed(
         const std::vector<Pickup>& candidates,
-        size_t selectionCount)
+        size_t selectionCount,
+        const Zone* zone = nullptr)
     {
         std::vector<size_t> selectedIndices;
 
@@ -99,9 +100,36 @@ namespace
 
         selectedIndices.reserve(selectionCount);
 
-        // Pick the first candidate pseudo-randomly.
+        // For Auto pickups, start from a random candidate in the
+        // inner half-radius of the zone when one is available. The
+        // remaining picks still use farthest-point selection across
+        // the full candidate set.
+        std::vector<size_t> seedCandidates;
+
+        if (zone != nullptr)
+        {
+            const double innerRadiusSquared =
+                (zone->radiusMetres * 0.5) *
+                (zone->radiusMetres * 0.5);
+
+            for (size_t i = 0; i < candidates.size(); ++i)
+            {
+                const double dx = candidates[i].eastMetres - zone->eastMetres;
+                const double dy = candidates[i].northMetres - zone->northMetres;
+
+                if ((dx * dx) + (dy * dy) <= innerRadiusSquared)
+                    seedCandidates.push_back(i);
+            }
+        }
+
+        if (seedCandidates.empty())
+        {
+            for (size_t i = 0; i < candidates.size(); ++i)
+                seedCandidates.push_back(i);
+        }
+
         const size_t firstIndex =
-            static_cast<size_t>(random(candidates.size()));
+            seedCandidates[static_cast<size_t>(random(seedCandidates.size()))];
 
         selectedIndices.push_back(firstIndex);
 
@@ -157,7 +185,8 @@ namespace
     void SelectPickupGroup(
         Zone& zone,
         PickupTypes type,
-        uint8_t allocationPercentage)
+        uint8_t allocationPercentage,
+        bool preferZoneCentre = false)
     {
         std::vector<Pickup> candidates;
         candidates.reserve(zone.pickups.size());
@@ -194,7 +223,10 @@ namespace
         }
 
         const std::vector<size_t> selectedIndices =
-            SelectEvenlyDistributed(candidates, selectionCount);
+            SelectEvenlyDistributed(
+                candidates,
+                selectionCount,
+                preferZoneCentre ? &zone : nullptr);
 
         for (size_t index : selectedIndices)
         {
@@ -370,7 +402,7 @@ namespace
         /*
          * Auto is allocated independently from the fixed groups.
          */
-        SelectPickupGroup(zone, Auto, allocationPercentage);
+        SelectPickupGroup(zone, Auto, allocationPercentage, true);
 
         /*
          * Auto pickups have no delayed spawn. They are present from
