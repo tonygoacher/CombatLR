@@ -82,7 +82,7 @@ void LTTestState::Entry()
 
     _weaponManager.Init();
 
-    _weaponManager.AddWeapon(5);
+    _weaponManager.AddWeapon(DefaultWeaponIndex);
     _weaponManager.SetAmmo(DefaultWeaponIndex,999);
   
     _player.InitHealth(DefaultStartHealth,DefaultStartHealth);
