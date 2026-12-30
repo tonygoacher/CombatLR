@@ -30,4 +30,4 @@ jobs:
 
       - name: Compile firmware
         working-directory: Firmware
-        run: pio run -e esp32s3_n16r8
+        run: pio run -e esp32s3
