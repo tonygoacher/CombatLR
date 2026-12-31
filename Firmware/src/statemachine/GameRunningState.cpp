@@ -165,6 +165,9 @@ void GameRunningState::Entry()
     _stateData.zoneEngine.AddZoneEventListener(this);
     _stateData.zoneEngine.AddPickupEventListener(this);
 
+    _weaponManager.AddWeapon(DefaultWeaponIndex);
+    _weaponManager.SetAmmo(DefaultWeaponIndex,999);
+
 
     uint32_t elapsedTime = _stateData.systemTime.GetSeconds() - _stateData.gamePlan.GetGameDelayTime();
     Serial.printf("Seconds:%d Delay time: %d StartTime:%d\n",  _stateData.systemTime.GetSeconds(), _stateData.gamePlan.GetGameDelayTime(), _startTime);
